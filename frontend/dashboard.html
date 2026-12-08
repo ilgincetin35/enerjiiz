@@ -10,105 +10,267 @@
 </head>
 <body class="bg-gray-100 font-sans min-h-screen flex flex-col">
     <nav class="bg-gray-800 text-white shadow-md p-4 flex flex-wrap justify-between items-center gap-4">
-        <div class="font-bold text-lg">Enerjiiz Dashboard</div>
+        <div class="flex items-center gap-3">
+            <span class="font-bold text-lg tracking-tight">Enerjiİz</span>
+            <span class="hidden sm:inline text-xs text-gray-400 border-l border-gray-600 pl-3">Kamu Binaları Enerji Kıyaslama Sistemi</span>
+        </div>
         <div class="flex flex-wrap gap-2 items-center text-sm">
-            <a href="dashboard.html" class="bg-gray-700 px-3 py-1.5 rounded transition">Dashboard</a>
+            <a href="dashboard.html" class="bg-gray-700 px-3 py-1.5 rounded transition font-medium">Dashboard</a>
             <a href="anomaly-list.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Anomali Listesi</a>
             <a href="upload.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Fatura Yükle</a>
+            <span id="navRoleBadge" class="ml-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-gray-700 text-gray-200 border border-gray-600">
+                ROL
+            </span>
             <button onclick="logout()" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded transition font-medium">Çıkış Yap</button>
         </div>
     </nav>
 
     <main class="flex-grow p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
-                <h3 class="text-gray-500 text-sm font-medium">Ortalama Bina Skoru</h3>
-                <p id="kpiScore" class="text-3xl font-bold text-gray-800 mt-2">-- / 100</p>
-                <span id="kpiScoreStatus" class="text-xs font-semibold text-green-600">Yükleniyor...</span>
+        <!-- Üst Başlık ve Kategori Filtresi -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+            <div>
+                <h1 class="text-lg font-bold text-gray-800">Kurumsal Enerji ve Verimlilik Özeti</h1>
+                <p id="lastUpdatedText" class="text-xs text-gray-500 mt-0.5">Veriler canlı veritabanından çekiliyor...</p>
             </div>
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500">
-                <h3 class="text-gray-500 text-sm font-medium">Aktif Anomali Sayısı</h3>
-                <p id="kpiAnomalyCount" class="text-3xl font-bold text-gray-800 mt-2">--</p>
-                <span id="kpiSavedStatus" class="text-xs font-semibold text-yellow-600">İnceleme Bekliyor</span>
-            </div>
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
-                <h3 class="text-gray-500 text-sm font-medium">Toplam İzlenen Bina</h3>
-                <p id="kpiBuildingCount" class="text-3xl font-bold text-gray-800 mt-2">--</p>
-                <span id="kpiCostStatus" class="text-xs font-semibold text-blue-600">Aktif Bağlantı</span>
+            <div class="flex items-center gap-2">
+                <label for="categoryFilter" class="text-xs font-semibold text-gray-600 uppercase">Kategori:</label>
+                <select id="categoryFilter" onchange="applyCategoryFilter()" class="text-sm border border-gray-300 rounded-md px-3 py-1.5 bg-gray-50 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="ALL">Tüm Binalar</option>
+                    <option value="EGITIM">Eğitim (EGITIM)</option>
+                    <option value="KUTUPHANE">Kütüphane (KUTUPHANE)</option>
+                    <option value="YEMEKHANE">Yemekhane (YEMEKHANE)</option>
+                    <option value="IDARI">İdari (IDARI)</option>
+                </select>
             </div>
         </div>
 
+        <!-- 4'lü KPI Özet Kartları -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-green-500">
+                <h3 class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Ortalama Bina Skoru</h3>
+                <p id="kpiScore" class="text-3xl font-bold text-gray-800 mt-2">-- / 100</p>
+                <span id="kpiScoreStatus" class="text-xs font-semibold text-green-600 mt-1 block">Yükleniyor...</span>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-yellow-500">
+                <h3 class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Açık Anomali Sayısı</h3>
+                <p id="kpiAnomalyCount" class="text-3xl font-bold text-gray-800 mt-2">--</p>
+                <span id="kpiClosedStatus" class="text-xs font-semibold text-yellow-600 mt-1 block">İnceleme Bekliyor</span>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-purple-500">
+                <h3 class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Kurtarılan Bütçe</h3>
+                <p id="kpiSavedAmount" class="text-3xl font-bold text-purple-700 mt-2">0 TL</p>
+                <span class="text-xs font-semibold text-purple-600 mt-1 block">Kapatılan Anomali Tasarrufu</span>
+            </div>
+            <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-blue-500">
+                <h3 class="text-gray-500 text-xs font-semibold uppercase tracking-wider">İzlenen Bina Sayısı</h3>
+                <p id="kpiBuildingCount" class="text-3xl font-bold text-gray-800 mt-2">--</p>
+                <span id="kpiCostStatus" class="text-xs font-semibold text-blue-600 mt-1 block">Aktif Bağlantı</span>
+            </div>
+        </div>
+
+        <!-- Grafikler -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                <h3 class="text-lg font-bold text-gray-800 mb-4">Bina Enerji Skor Dağılımı</h3>
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Bina Enerji Skor Dağılımı</h3>
+                    <span class="text-xs text-gray-400">1–100 Kategori İçi Puan</span>
+                </div>
                 <canvas id="scoreChart"></canvas>
             </div>
             <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                <h3 class="text-lg font-bold text-gray-800 mb-4">Aylık Toplam Tüketim Trendi</h3>
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Aylık Toplam Tüketim Trendi</h3>
+                    <span class="text-xs text-gray-400">Dönemsel Değişim</span>
+                </div>
                 <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Bina Kıyaslama Tablosu -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
+            <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-800">Bina Verimlilik Sıralaması</h3>
+                    <p class="text-xs text-gray-500">Puanlar aynı kategorideki binaların birim alan tüketim yoğunluğuna göre hesaplanır.</p>
+                </div>
+                <span id="tableCountBadge" class="text-xs font-semibold bg-gray-100 text-gray-700 px-3 py-1 rounded-full">0 Bina</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-600 text-xs uppercase border-b border-gray-200">
+                            <th class="py-3 px-4">Sıra</th>
+                            <th class="py-3 px-4">Bina Adı</th>
+                            <th class="py-3 px-4">Kategori</th>
+                            <th class="py-3 px-4">Alan (m²)</th>
+                            <th class="py-3 px-4 w-56">Verimlilik Puanı</th>
+                            <th class="py-3 px-4">Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="buildingTableBody" class="divide-y divide-gray-100">
+                        <tr>
+                            <td colspan="6" class="py-6 text-center text-gray-400">Veriler yükleniyor...</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </main>
 
     <script>
+        let allBuildings = [];
+        let scoreChartInstance = null;
+        let trendChartInstance = null;
+
         function logout() {
             localStorage.removeItem("token");
             localStorage.removeItem("role");
             window.location.href = "index.html";
         }
 
-        async function loadDashboard() {
-            const token = localStorage.getItem("token");
-            const headers = { "Authorization": `Bearer ${token}` };
+        function getScoreColor(score) {
+            if (score >= 75) return '#10b981'; // Yeşil
+            if (score >= 45) return '#f59e0b'; // Sarı
+            return '#ef4444';                  // Kırmızı
+        }
 
-            const [ovRes, bldRes, perRes] = await Promise.all([
-                fetch("http://127.0.0.1:8000/api/v1/kpi/overview", { headers }),
-                fetch("http://127.0.0.1:8000/api/v1/kpi/by-building", { headers }),
-                fetch("http://127.0.0.1:8000/api/v1/kpi/by-period", { headers })
-            ]);
+        function getScoreBadge(score) {
+            if (score >= 75) return '<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Yüksek Verim</span>';
+            if (score >= 45) return '<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Orta Seviye</span>';
+            return '<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">İyileştirme Gerekli</span>';
+        }
 
-            const overview = ovRes.ok ? await ovRes.json() : {};
-            const buildings = bldRes.ok ? await bldRes.json() : [];
-            const periods = perRes.ok ? await perRes.json() : [];
-
-            const scores = buildings.map(b => b.efficiency_score).filter(s => s !== null && s !== undefined);
+        function renderBuildingsSection(buildingsList) {
+            const scores = buildingsList.map(b => b.efficiency_score).filter(s => s !== null && s !== undefined);
             const avgScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
 
             document.getElementById('kpiScore').textContent = `${avgScore} / 100`;
-            document.getElementById('kpiScoreStatus').textContent = "Canlı Veritabanı Verisi";
-            document.getElementById('kpiAnomalyCount').textContent = overview.open_anomalies_count ?? 0;
-            document.getElementById('kpiSavedStatus').textContent = `Kapatılan: ${overview.closed_anomalies_count ?? 0} • Kurtarılan: ${Number(overview.total_saved_amount_tl || 0).toLocaleString('tr-TR')} TL`;
-            document.getElementById('kpiBuildingCount').textContent = buildings.length;
-            document.getElementById('kpiCostStatus').textContent = `Toplam Fatura: ${Number(overview.total_cost_tl || 0).toLocaleString('tr-TR')} TL`;
+            document.getElementById('kpiBuildingCount').textContent = buildingsList.length;
+            document.getElementById('tableCountBadge').textContent = `${buildingsList.length} Bina`;
 
-            new Chart(document.getElementById('scoreChart').getContext('2d'), {
+            // Bar Grafik Güncelle
+            if (scoreChartInstance) {
+                scoreChartInstance.destroy();
+            }
+            scoreChartInstance = new Chart(document.getElementById('scoreChart').getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: buildings.map(b => b.building_name),
+                    labels: buildingsList.map(b => b.building_name),
                     datasets: [{
                         label: 'Bina Skoru (1-100)',
-                        data: buildings.map(b => b.efficiency_score || 0),
-                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                        data: buildingsList.map(b => b.efficiency_score || 0),
+                        backgroundColor: buildingsList.map(b => getScoreColor(b.efficiency_score || 0)),
+                        borderRadius: 6
                     }]
                 },
-                options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true, max: 100 } } }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, max: 100 } }
+                }
             });
 
-            new Chart(document.getElementById('trendChart').getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: periods.map(p => p.billing_period),
-                    datasets: [{
-                        label: 'Aylık Toplam Tüketim',
-                        data: periods.map(p => p.total_consumption),
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        fill: true,
-                        tension: 0.3
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: true }
-            });
+            // Tablo Güncelle
+            const tbody = document.getElementById('buildingTableBody');
+            if (!buildingsList.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-gray-400">Bu kategoride kayıtlı bina bulunamadı.</td></tr>';
+                return;
+            }
+
+            const sorted = [...buildingsList].sort((a, b) => (b.efficiency_score || 0) - (a.efficiency_score || 0));
+            tbody.innerHTML = sorted.map((b, idx) => {
+                const score = Math.round(b.efficiency_score || 0);
+                const category = b.building_type || b.category || 'GENEL';
+                const area = b.area_sqm ? `${Number(b.area_sqm).toLocaleString('tr-TR')} m²` : '-';
+                const barColor = score >= 75 ? 'bg-green-500' : (score >= 45 ? 'bg-yellow-500' : 'bg-red-500');
+
+                return `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="py-3 px-4 font-bold text-gray-700">#${idx + 1}</td>
+                        <td class="py-3 px-4 font-semibold text-gray-800">${b.building_name}</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 text-xs font-medium rounded bg-blue-50 text-blue-700 border border-blue-200">${category}</span></td>
+                        <td class="py-3 px-4 text-gray-600">${area}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="${barColor} h-2.5 rounded-full" style="width: ${score}%"></div>
+                                </div>
+                                <span class="font-bold text-gray-800 w-10 text-right">${score}</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">${getScoreBadge(score)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function applyCategoryFilter() {
+            const selected = document.getElementById('categoryFilter').value;
+            if (selected === 'ALL') {
+                renderBuildingsSection(allBuildings);
+            } else {
+                const filtered = allBuildings.filter(b => (b.building_type || b.category || '').toUpperCase() === selected);
+                renderBuildingsSection(filtered);
+            }
+        }
+
+        async function loadDashboard() {
+            const token = localStorage.getItem("token");
+            if (!token) {
+                window.location.href = "index.html";
+                return;
+            }
+            const headers = { "Authorization": `Bearer ${token}` };
+
+            try {
+                const [ovRes, bldRes, perRes] = await Promise.all([
+                    fetch("http://127.0.0.1:8000/api/v1/kpi/overview", { headers }),
+                    fetch("http://127.0.0.1:8000/api/v1/kpi/by-building", { headers }),
+                    fetch("http://127.0.0.1:8000/api/v1/kpi/by-period", { headers })
+                ]);
+
+                if (ovRes.status === 401 || bldRes.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const overview = ovRes.ok ? await ovRes.json() : {};
+                allBuildings = bldRes.ok ? await bldRes.json() : [];
+                const periods = perRes.ok ? await perRes.json() : [];
+
+                document.getElementById('kpiScoreStatus').textContent = "Canlı Veritabanı Verisi";
+                document.getElementById('kpiAnomalyCount').textContent = overview.open_anomalies_count ?? 0;
+                document.getElementById('kpiClosedStatus').textContent = `Kapatılan Anomali: ${overview.closed_anomalies_count ?? 0}`;
+                document.getElementById('kpiSavedAmount').textContent = `${Number(overview.total_saved_amount_tl || 0).toLocaleString('tr-TR')} TL`;
+                document.getElementById('kpiCostStatus').textContent = `Toplam Fatura: ${Number(overview.total_cost_tl || 0).toLocaleString('tr-TR')} TL`;
+
+                const now = new Date();
+                document.getElementById('lastUpdatedText').textContent = `Son güncelleme: ${now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} • API Bağlantısı Aktif`;
+
+                renderBuildingsSection(allBuildings);
+
+                if (trendChartInstance) {
+                    trendChartInstance.destroy();
+                }
+                trendChartInstance = new Chart(document.getElementById('trendChart').getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: periods.map(p => p.billing_period),
+                        datasets: [{
+                            label: 'Aylık Toplam Tüketim',
+                            data: periods.map(p => p.total_consumption),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: true }
+                });
+            } catch (err) {
+                document.getElementById('lastUpdatedText').textContent = "Sunucu bağlantısı kurulamadı (8000 portunu kontrol edin).";
+            }
         }
 
         document.addEventListener("DOMContentLoaded", loadDashboard);
@@ -116,7 +278,18 @@
 
     <script>
     (function() {
-      const role = localStorage.getItem("role") || "";
+      const role = localStorage.getItem("role") || "MİSAFİR";
+      const badge = document.getElementById("navRoleBadge");
+      const badgeStyles = {
+        ADMIN: "bg-indigo-600 text-white border-indigo-400",
+        ENGINEER: "bg-amber-600 text-white border-amber-400",
+        EXECUTIVE: "bg-emerald-600 text-white border-emerald-400"
+      };
+      if (badge) {
+        badge.textContent = role;
+        badge.className = `ml-1 px-2.5 py-1 text-xs font-semibold rounded-full border ${badgeStyles[role] || "bg-gray-700 text-gray-200 border-gray-600"}`;
+      }
+
       if (role !== "ADMIN") {
         document.querySelectorAll('a[href*="upload.html"]').forEach(el => el.style.display = "none");
       }
