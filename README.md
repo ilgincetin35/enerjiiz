@@ -20,7 +20,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Proje durumu:** Enerjiİz **1–8 Aralık 2026** tarihleri arasında 4 kişilik bir ekip tarafından geliştirilmiş ve `v1.0.0` sürümü yayımlanmıştır. Arayüzü ve API'si yenilenen `v1.1.0` sürümünün teslimi **15 Aralık 2026**'dır. Yerel kurulum ve demo, depodaki **SQLite** veritabanıyla (`enerji.db`) çalışır; MS SQL Server şeması `database/schema.sql` dosyasındadır ve uygulama koduyla henüz eşitlenmemiştir. Her bileşenin gerçekleşme durumu [Öne Çıkan Özellikler](#6-projenin-öne-çıkan-özellikleri) tablosunda ayrıca izlenir. Henüz kesinleşmemiş kararlar metin içinde **`[VARSAYIM]`** veya **`[AÇIK KARAR]`** etiketiyle işaretlenmiş ve [Varsayımlar ve Açık Kararlar](#27-varsayımlar-ve-açık-kararlar) bölümünde toplanmıştır.
+> **Proje durumu:** Enerjiİz **1–8 Aralık 2026** tarihleri arasında 4 kişilik bir ekip tarafından geliştirilmiş ve `v1.0.0` sürümü yayımlanmıştır. Arayüzü ve API'si yenilenen `v1.1.0` sürümünün teslimi **15 Aralık 2026**'dır. Veritabanı adresi `.env` dosyasındaki `DATABASE_URL` ile seçilir: boş bırakılırsa demo, depodaki **SQLite** veritabanıyla (`enerji.db`) kurulumsuz çalışır; `mssql+pyodbc://...` adresi verilirse MS SQL Server kullanılır (bkz. [24.5](#245-ms-sql-server)). Her bileşenin gerçekleşme durumu [Öne Çıkan Özellikler](#6-projenin-öne-çıkan-özellikleri) tablosunda ayrıca izlenir. Henüz kesinleşmemiş kararlar metin içinde **`[VARSAYIM]`** veya **`[AÇIK KARAR]`** etiketiyle işaretlenmiş ve [Varsayımlar ve Açık Kararlar](#27-varsayımlar-ve-açık-kararlar) bölümünde toplanmıştır.
 
 ---
 
@@ -1359,7 +1359,7 @@ Kök dizindeki `AGENTS.md`, dört ekip üyesinin ve kullanılan tüm yapay zekâ
 | Python | 3.11 veya üzeri |
 | Git | Güncel sürüm |
 
-Yerel çalışma için ayrıca veritabanı kurulumu gerekmez; depodaki `enerji.db` kullanılır.
+Yerel çalışma için ayrıca veritabanı kurulumu gerekmez: `.env` içinde `DATABASE_URL` yoksa depodaki `enerji.db` kullanılır.
 
 ### Tek tıkla çalıştırma (sunum ve demo için)
 
@@ -1411,7 +1411,22 @@ pytest
 
 ### 24.5. MS SQL Server
 
-Şema `database/schema.sql` dosyasındadır. Uygulama şu anda yalnızca SQLite ile çalışır: `.env` içindeki `DATABASE_URL` kullanılmaz ve `Anomalies` tablosunun bazı kolon adları modellerden farklıdır. MS SQL Server'a geçmeden önce bağlantı ayarı ve bu kolonlar eşitlenmelidir `[AÇIK KARAR]`.
+Uygulama bağlantı adresini `.env` içindeki `DATABASE_URL` değerinden okur (`app/database.py`):
+
+| `DATABASE_URL` | Kullanılan veritabanı |
+|----------------|-----------------------|
+| Yok / boş | Proje kökündeki SQLite dosyası `enerji.db` (demo verisi hazır) |
+| `mssql+pyodbc://...` | MS SQL Server |
+| Adres var ama bağlanılamıyor | Konsola uyarı yazılır, `enerji.db` ile devam edilir |
+
+MS SQL Server'a geçmek için:
+
+1. SQL Server ve **ODBC Driver 18 for SQL Server** kurulu olmalıdır (macOS'ta ayrıca `brew install unixodbc`).
+2. Boş bir `EnerjiIz` veritabanı oluşturun.
+3. `.env.example` içindeki `mssql+pyodbc` satırlarından birini `.env` dosyasına kopyalayıp başındaki `#` işaretini kaldırın.
+4. Uygulama ilk açılışta tabloları SQLAlchemy modellerinden kendisi oluşturur; ilk ADMIN için `python -m scripts.init_db` çalıştırın.
+
+`database/schema.sql` tasarım belgesi niteliğindedir; `Anomalies` tablosunun bazı kolon adları modellerden farklıdır `[AÇIK KARAR]`. Bu yüzden MS SQL'de tabloları `schema.sql` ile değil, uygulamanın kendisinin oluşturması önerilir.
 
 ### 24.6. Sık Karşılaşılan Sorunlar
 
