@@ -1,7 +1,7 @@
 // Ortak ayarlar, oturum ve API yardımcıları (tüm sayfalar kullanır)
 
-// Uygulama API sunucusundan açıldıysa aynı adres, ayrı sunucudan açıldıysa 8000 portu kullanılır.
-const API_ORIGIN = location.port === "8000" ? location.origin : "http://127.0.0.1:8000";
+// Arayüz ayrı bir geliştirme sunucusundan (3000 veya 5500) açıldıysa API 8000 portundadır, değilse aynı adrestedir.
+const API_ORIGIN = ["3000", "5500"].includes(location.port) ? "http://127.0.0.1:8000" : location.origin;
 const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
 const Session = {

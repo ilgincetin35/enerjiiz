@@ -253,6 +253,8 @@ flowchart TB
 ├── AGENTS.md                 # Ekip ve yapay zekâ asistanları için ortak kodlama kuralları
 ├── requirements.txt          # Uygulama bağımlılıkları (testler için requirements-dev.txt)
 ├── .env.example              # Ortam değişkenleri şablonu
+├── Baslat-Windows.bat       # Çift tıkla çalıştır (Windows); macOS için Baslat-Mac.command
+├── baslat.py                 # Başlatıcının kurulum ve açılış adımları
 ├── enerji.db                 # Yerel SQLite veritabanı (20 bina, 12 aylık veri)
 ├── app/
 │   ├── main.py               # FastAPI başlangıç noktası; API'yi ve arayüzü yayınlar
@@ -863,6 +865,7 @@ def require_role(*roles: str):
 |-------|-------|-----|--------|
 | Giriş | `frontend/index.html` | Herkes | E-posta ve parola ile giriş, role göre yönlendirme |
 | Genel bakış | `frontend/dashboard.html` | Tümü | Göstergeler ve grafikler; üst bölüm role göre değişir |
+| Yönetici raporu | `frontend/report.html` | Tümü | Yazdırılabilir A4 özet, PDF olarak kaydedilir |
 | Anomaliler | `frontend/anomaly-list.html` | Tümü (kapatma: ENGINEER) | Filtreli uyarı listesi, tüketim geçmişi grafiği, müdahale notu ile kapatma |
 | Binalar ve sayaçlar | `frontend/buildings.html` | Tümü (düzenleme: ADMIN) | Bina ve sayaç listesi, ekleme ve düzenleme formları |
 | Faturalar | `frontend/invoices.html` | ADMIN, ENGINEER | Bina, kaynak ve döneme göre fatura listesi |
@@ -879,6 +882,8 @@ def require_role(*roles: str):
 | Aylık gider / tüketim | Tüm kaynaklarda TL; tek kaynak seçilince o kaynağın tüketimi **kendi biriminde** | Sütun grafik |
 | Kaynak dağılımı | Giderin elektrik, doğalgaz ve suya dağılımı | Oran çubuğu |
 | Bina verimlilik puanları | 1–100 puan ve kategori içi sıra | Tablo |
+| Akıllı özet | Dönemin giderini, uyarılarını ve en büyük tasarruf fırsatını hazır kurallarla yazan cümleler | Metin |
+| Tasarruf simülasyonu | Düşük puanlı binalar kategori ortalamasına yaklaşırsa oluşacak yıllık tahmini tasarruf | Kaydırma çubuğu |
 | Aylık sapma | Her binanın kendi ortalamasından farkı (EXECUTIVE görmez) | Isı haritası |
 
 ### 15.2. Teknik Kontrol Ekranı
@@ -1066,7 +1071,7 @@ Aşağıdaki tabloda hem **`EnerjiIzDB` Kampüs Pilot Veri Seti** (5 İİBF bina
 | Mükerrer satır | Herhangi bir sayaç | Yükleme raporunda "mükerrer" |
 | Hatalı abone no | Tanımsız numara | Yükleme raporunda "eşleşmeyen sayaç" |
 
-### 19.2. Final Sunumu Demo Akışı (8 Aralık)
+### 19.2. Final Sunumu Demo Akışı
 
 | Adım | Rol | Eylem | Beklenen Sonuç |
 |------|-----|-------|----------------|
@@ -1076,6 +1081,12 @@ Aşağıdaki tabloda hem **`EnerjiIzDB` Kampüs Pilot Veri Seti** (5 İİBF bina
 | 4 | `ENGINEER` | Telefondan kritik uyarıyı açar | Sapma %, Z-Score ve 12 aylık grafik görünür |
 | 5 | `ENGINEER` | "Zemin kat tesisat kaçağı onarıldı" notuyla kapatır | Durum `CLOSED`, `saved_amount_tl` hesaplanır |
 | 6 | `EXECUTIVE` | Dashboard'u yeniler | Kurtarılan bütçe KPI kartında artmış olarak görünür |
+
+Demo dosyası `data/demo_aralik.xlsx` depodadır. Provadan sonra Aralık verisini geri almak için (Aralık 2026 faturalarının **tamamını** siler):
+
+```bash
+python -m scripts.demo_december reset
+```
 
 > Canlı demo aksarsa diye akışın ekran kaydı da hazırlanmalıdır.
 
@@ -1350,6 +1361,14 @@ Kök dizindeki `AGENTS.md`, dört ekip üyesinin ve kullanılan tüm yapay zekâ
 
 Yerel çalışma için ayrıca veritabanı kurulumu gerekmez; depodaki `enerji.db` kullanılır.
 
+### Tek tıkla çalıştırma (sunum ve demo için)
+
+1. GitHub'da **Code > Download ZIP** ile projeyi indirin ve ZIP'i klasöre çıkarın.
+2. Windows'ta `Baslat-Windows.bat`, macOS'ta `Baslat-Mac.command` dosyasına çift tıklayın.
+3. İlk açılışta gerekli paketler kurulur, ardından uygulama tarayıcıda kendiliğinden açılır.
+
+Bilgisayarda Python 3.11 veya üzeri yoksa başlatıcı indirme sayfasını açar. İlk kurulumda internet gerekir, sonraki açılışlarda gerekmez. Dosya bu bilgisayardaki `.env` ayarını ve gizli anahtarı kendisi oluşturur. macOS dosyayı engellerse **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç** seçeneğini kullanın.
+
 ### 24.2. Kurulum
 
 ```bash
@@ -1498,7 +1517,7 @@ Sorumlu: **Ilgın** (testler ilgili geliştiricilerle birlikte yazılır).
 | **Doğrulama** | Excel yükleme | Eksik sütun, negatif tüketim, hatalı dönem biçimi, Türkçe ondalık, mükerrer satır, baştaki sıfırlı abone no |
 | **Yetkilendirme** | RBAC | `EXECUTIVE` fatura yükleyemez (403), `ADMIN` anomali kapatamaz (403), belirteçsiz istek (401) |
 | **Entegrasyon** | API + MS SQL | Yükleme sonrası `Anomalies` kaydının oluşması, kapatma sonrası `saved_amount_tl` hesaplanması |
-| **Uçtan uca (manuel)** | 3 rol, mobil ve masaüstü | [19.2 Demo Akışı](#192-final-sunumu-demo-akışı-8-aralık) adımlarının hatasız tamamlanması |
+| **Uçtan uca (manuel)** | 3 rol, mobil ve masaüstü | [19.2 Demo Akışı](#192-final-sunumu-demo-akışı) adımlarının hatasız tamamlanması |
 
 Örnek birim testi:
 

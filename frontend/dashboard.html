@@ -9,10 +9,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.tailwind || document.write('<script src="vendor/tailwind.js"><\/script>')</script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <link rel="stylesheet" href="css/app.css?v=1.1.6">
-    <script src="js/config.js?v=1.1.6"></script>
-    <script src="js/sidebar.js?v=1.1.6"></script>
+    <script>window.Chart || document.write('<script src="vendor/chart.js"><\/script>')</script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.8">
+    <script src="js/config.js?v=1.1.8"></script>
+    <script src="js/sidebar.js?v=1.1.8"></script>
+    <script src="js/insights.js?v=1.1.8"></script>
 </head>
 <body>
 <div class="shell">
@@ -20,10 +23,14 @@
     <main class="content">
         <header class="head">
             <div><h1 id="title">Genel bakış</h1><p id="subtitle">Veriler yükleniyor…</p></div>
-            <button type="button" class="btn" id="exportBtn">Raporu indir (CSV)</button>
+            <div class="flex flex-wrap gap-3"><button type="button" class="btn" id="exportBtn">CSV indir</button><a class="btn btn-main" href="report.html">Yönetici raporu</a></div>
         </header>
         <div id="error" class="notice notice-error mb-5" hidden></div>
         <section id="rolePanel" class="mb-6"></section>
+        <section class="card smart mb-6" id="smart" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.900 5.600L19.500 10.500l-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900zM19 16v5M16.500 18.500h5"/></svg>
+            <div><h2>Akıllı özet</h2><ul id="smartLines"></ul></div>
+        </section>
 
         <div class="flex flex-wrap gap-3 mb-5">
             <div class="seg" id="resourceSeg" role="group" aria-label="Kaynak"></div>
@@ -61,6 +68,22 @@
             </section>
         </div>
 
+        <section class="card hero mb-6" id="simCard">
+            <div class="card-head"><div><h2>Tasarruf simülasyonu</h2><p>En düşük puanlı binalar, m² başına tüketimde kendi kategorisinin ortalamasına yaklaşırsa ne kazanılır?</p></div><span class="tier t-amber">Tahmin</span></div>
+            <div class="card-body grid lg:grid-cols-2 gap-8 items-center">
+                <div>
+                    <label class="label flex justify-between" for="simCount"><span>İyileştirilecek bina</span><b id="simCountText"></b></label>
+                    <input type="range" id="simCount" min="1" max="10" value="5">
+                    <label class="label flex justify-between mt-6" for="simPercent"><span>Ortalamaya yaklaşma oranı</span><b id="simPercentText"></b></label>
+                    <input type="range" id="simPercent" min="10" max="100" step="10" value="50">
+                    <p class="muted small mt-6">Yıllık tahmini tasarruf</p>
+                    <p class="sim-total num" id="simTotal" aria-live="polite"></p>
+                    <p class="muted small" id="simShare"></p>
+                </div>
+                <div id="simBars"></div>
+            </div>
+        </section>
+
         <section class="card" id="heatCard">
             <div class="card-head"><div><h2>Aylık sapma</h2><p id="heatNote"></p></div></div>
             <div class="table-wrap py-4"><table class="data heat" id="heat"></table></div>
@@ -83,7 +106,6 @@ const role = Session.role;
 const state = { resource: "", category: "", allRanks: false, allAlerts: false, q: "" };
 let buildings = [], rows = [], anomalies = [], meters = [], periods = [];
 let trendChart, detailChart, splitChart;
-// Faturaları henüz tamamlanmamış yeni bir ay kıyası bozmasın diye son TAM dönem esas alınır.
 let lastFull, prevFull;
 const detail = $("detail");
 const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
@@ -240,6 +262,19 @@ function renderRolePanel() {
     }
 }
 
+function renderSimulation() {
+    const count = Number($("simCount").value), percent = Number($("simPercent").value);
+    const result = simulateSavings({ buildings, rows }, count, percent), saving = sum(result, r => r.saving), max = Math.max(...result.map(r => r.saving), 1);
+    const yearly = sum(buildings, b => { const own = rows.filter(r => r.building_id === b.building_id); return own.length ? sum(own, r => r.total_cost_tl) / own.length * 12 : 0; });
+    $("simCountText").textContent = `${count} bina`;
+    $("simPercentText").textContent = `%${percent}`;
+    $("simTotal").textContent = fmtTL(Math.round(saving / 1000) * 1000);
+    $("simShare").textContent = `Kurumun yıllık giderinin yaklaşık %${fmt(saving / yearly * 100, 1)} kadarı. İyileştirme maliyeti dahil değildir.`;
+    $("simBars").innerHTML = result.map(r => `<div class="sim-row"><span>${esc(r.building.building_name)}</span><b class="num">${fmtTL(Math.round(r.saving / 1000) * 1000)}</b><i style="--w:${r.saving / max * 100}%"></i></div>`).join("");
+    ["simCount", "simPercent"].forEach(id => { const el = $(id); el.style.setProperty("--p", `${(el.value - el.min) / (el.max - el.min) * 100}%`); });
+}
+$("simCount").oninput = $("simPercent").oninput = renderSimulation;
+
 function openDetail(id) {
     const b = buildings.find(x => x.building_id === id);
     if (!b) return;
@@ -287,13 +322,13 @@ $("exportBtn").onclick = () => downloadCSV("enerjiiz-bina-raporu.csv", ["Bina", 
 (async () => {
     try {
         chartDefaults();
-        [buildings, rows, anomalies, meters] = await Promise.all([
-            api("/kpi/by-building"), api("/kpi/by-building-period"), api("/anomalies"), api("/meters?limit=500")]);
-        periods = [...new Set(rows.map(r => r.billing_period))].sort();
-        const counts = periods.map(p => rows.filter(r => r.billing_period === p).length), full = Math.max(...counts);
-        const complete = periods.filter((p, i) => counts[i] >= full * .9);
-        [lastFull, prevFull] = [complete.at(-1), complete.at(-2)];
+        const [data, meterList] = await Promise.all([loadInsightData(), api("/meters?limit=500")]);
+        ({ buildings, rows, anomalies, periods, last: lastFull, prev: prevFull } = data);
+        meters = meterList;
+        $("smartLines").innerHTML = summarize(data).map(l => `<li>${l}</li>`).join("");
+        $("smart").hidden = false;
         renderRolePanel();
+        renderSimulation();
         render();
         const id = Number(new URLSearchParams(location.search).get("building_id"));
         if (id) openDetail(id);
