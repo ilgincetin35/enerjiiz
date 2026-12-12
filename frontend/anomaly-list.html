@@ -3,119 +3,153 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anomali Uyarı Listesi - Enerjiiz</title>
+    <title>Anomaliler - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.6">
+    <script src="js/config.js?v=1.1.6"></script>
+    <script src="js/sidebar.js?v=1.1.6"></script>
 </head>
-<body class="bg-gray-100 font-sans min-h-screen flex flex-col">
-    <nav class="bg-gray-800 text-white shadow-md p-4 flex flex-wrap justify-between items-center gap-4">
-        <div class="font-bold text-lg">Saha Yönetimi</div>
-        <div class="flex flex-wrap gap-2 items-center text-sm">
-            <a href="dashboard.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Dashboard</a>
-            <a href="anomaly-list.html" class="bg-gray-700 px-3 py-1.5 rounded transition">Anomali Listesi</a>
-            <a href="upload.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Fatura Yükle</a>
-            <button onclick="logout()" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded transition font-medium">Çıkış Yap</button>
-        </div>
-    </nav>
+<body>
+<div class="shell">
+    <aside id="appSidebar" class="side"></aside>
+    <main class="content">
+        <header class="head">
+            <div><h1>Anomaliler</h1><p id="subtitle">Olağandışı tüketim uyarıları</p></div>
+            <button type="button" class="btn" id="exportBtn">Listeyi indir (CSV)</button>
+        </header>
+        <dl class="kpis mb-6" id="stats"></dl>
+        <section class="card">
+            <form id="filters" class="card-body grid grid-cols-2 lg:grid-cols-6 gap-3 items-end" onsubmit="return false">
+                <div class="field col-span-2"><label for="q">Ara</label><input id="q" class="input" type="search" placeholder="Bina veya abone no"></div>
+                <div class="field"><label for="status">Durum</label><select id="status" class="input"><option value="OPEN">Açık</option><option value="CLOSED">Kapatılan</option><option value="">Tümü</option></select></div>
+                <div class="field"><label for="severity">Seviye</label><select id="severity" class="input"><option value="">Tümü</option><option value="CRITICAL">Kritik</option><option value="WARNING">Dikkat</option></select></div>
+                <div class="field"><label for="resource">Kaynak</label><select id="resource" class="input"></select></div>
+                <div class="field"><label for="period">Dönem</label><select id="period" class="input"></select></div>
+            </form>
+            <div class="table-wrap" style="border-top:1px solid var(--line)"><table class="data">
+                <thead><tr><th>Bina</th><th>Kaynak</th><th>Dönem</th><th>Seviye</th><th class="r">Sapma</th><th class="r">Tasarruf (TL)</th><th>Durum</th><th></th></tr></thead>
+                <tbody id="list"><tr><td colspan="8" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+            <div class="pager"><span id="pageInfo"></span><div class="flex gap-2"><button type="button" class="btn" id="prev">Önceki</button><button type="button" class="btn" id="next">Sonraki</button></div></div>
+        </section>
 
-    <main class="flex-grow p-4 md:p-6 max-w-4xl mx-auto w-full space-y-4">
-        <h1 class="text-xl font-bold text-gray-800 mb-4">Aktif Anomali Uyarıları</h1>
-        <div id="anomalyContainer" class="space-y-4"></div>
+        <dialog id="detail" aria-labelledby="dTitle">
+            <div class="dlg-head"><div><h2 id="dTitle"></h2><p class="muted small" id="dMeta"></p></div><button type="button" class="close" onclick="detail.close()">Kapat</button></div>
+            <div class="dlg-body">
+                <p id="dDesc"></p>
+                <div id="dChartBox" class="mt-4"><p class="label" id="dChartLabel"></p><div style="height:190px"><canvas id="dChart"></canvas></div></div>
+                <div id="dResult" class="notice notice-good mt-5" hidden></div>
+                <form id="resolveForm" class="mt-5" hidden>
+                    <div class="field"><label for="note">Müdahale notu</label><textarea id="note" class="input" rows="3" required maxlength="1000" placeholder="Tespit edilen neden ve yapılan işlem"></textarea></div>
+                    <div class="field mt-4"><label for="saved">Sağlanan tasarruf (TL)</label><input id="saved" class="input" type="number" min="0" step="0.01">
+                        <p class="hint">Önerilen tutar, dönem faturasının önceki 6 dönem ortalamasından farkıdır. Gerekirse düzeltin.</p></div>
+                    <div id="formError" class="notice notice-error mt-4" hidden></div>
+                    <div class="dlg-foot"><button class="btn btn-main" id="submitBtn">Uyarıyı kapat</button></div>
+                </form>
+            </div>
+        </dialog>
     </main>
+</div>
+<script>
+const PAGE = 15, detail = $("detail"), filterIds = ["q", "status", "severity", "resource", "period"];
+let all = [], page = 0, activeId = null, chart;
+const savingOf = a => Number((a.status === "CLOSED" ? a.saved_amount_tl : a.suggested_saved_amount_tl) || 0);
 
-    <script>
-        function logout() {
-            localStorage.removeItem("token");
-            localStorage.removeItem("role");
-            window.location.href = "index.html";
-        }
+function filtered() {
+    const f = Object.fromEntries(filterIds.map(id => [id, $(id).value]));
+    const q = f.q.trim().toLocaleLowerCase("tr-TR");
+    return all.filter(a => (!f.status || a.status === f.status) && (!f.severity || a.severity === f.severity) &&
+        (!f.resource || a.resource_type === f.resource) && (!f.period || a.billing_period === f.period) &&
+        (!q || `${a.building_name} ${a.meter_no}`.toLocaleLowerCase("tr-TR").includes(q)));
+}
 
-        async function fetchAnomalies() {
-            const token = localStorage.getItem("token");
-            const res = await fetch("http://127.0.0.1:8000/anomalies", {
-                headers: { "Authorization": `Bearer ${token}` }
-            });
-            if (!res.ok) {
-                document.getElementById('anomalyContainer').innerHTML = `<p class="text-red-600">Anomali listesi yüklenemedi (${res.status}).</p>`;
-                return;
-            }
-            const anomalies = await res.json();
-            renderAnomalies(anomalies);
-        }
+function render() {
+    const list = filtered(), pages = Math.max(1, Math.ceil(list.length / PAGE));
+    page = Math.min(page, pages - 1);
+    const canResolve = Session.role === "ENGINEER", canOpen = Session.role !== "EXECUTIVE";
+    $("list").innerHTML = list.slice(page * PAGE, (page + 1) * PAGE).map(a => `<tr>
+        <td><strong class="font-semibold">${esc(a.building_name)}</strong><br><span class="muted small">${esc(a.meter_no)}</span></td>
+        <td>${RESOURCES[a.resource_type].label}</td><td class="whitespace-nowrap">${fmtPeriod(a.billing_period)}</td><td>${levelTag(a.severity)}</td>
+        <td class="r">${fmtPct(a.deviation_pct)}</td><td class="r">${fmt(savingOf(a))}</td><td>${a.status === "OPEN" ? "Açık" : "Kapatıldı"}</td>
+        <td class="r">${canOpen ? `<button type="button" class="link" data-open="${a.anomaly_id}">${canResolve && a.status === "OPEN" ? "İncele ve kapat" : "İncele"}</button>` : ""}</td></tr>`).join("")
+        || `<tr><td colspan="8" class="empty">Bu filtrelere uyan kayıt yok.</td></tr>`;
+    $("pageInfo").textContent = `${list.length} kayıt, sayfa ${page + 1} / ${pages}`;
+    $("prev").disabled = page === 0;
+    $("next").disabled = page >= pages - 1;
+}
 
-        function renderAnomalies(list) {
-            const container = document.getElementById('anomalyContainer');
-            if (!list || list.length === 0) {
-                container.innerHTML = `<p class="text-gray-500 text-center py-8">Aktif anomali bulunmuyor.</p>`;
-                return;
-            }
+function renderStats() {
+    const open = all.filter(a => a.status === "OPEN"), closed = all.filter(a => a.status === "CLOSED");
+    const count = v => fmt(Math.round(v));
+    renderKpis($("stats"), [
+        { label: "Açık uyarı", value: open.length, format: count, tone: "amber", icon: "alert", note: "Tüm dönemler" },
+        { label: "Kritik", value: open.filter(a => a.severity === "CRITICAL").length, format: count, tone: "red", icon: "bolt", note: "Açık uyarılar içinde" },
+        { label: "Kapatılan", value: closed.length, format: count, tone: "sky", icon: "check", note: "Müdahale notu girildi" },
+        { label: "Sağlanan tasarruf", value: closed.reduce((s, a) => s + savingOf(a), 0), format: v => `${fmtShort(v)} TL`, tone: "green", icon: "saving", note: "Kapatılan uyarılardan" }
+    ]);
+}
 
-            container.innerHTML = list.map(item => {
-                const sev = item.severity || "WARNING";
-                const isCrit = sev === "CRITICAL";
-                const isClosed = item.status === "CLOSED";
-                const suggestedText = item.suggested_saved_amount_tl ? ` • Önerilen Tasarruf: ${Number(item.suggested_saved_amount_tl).toLocaleString('tr-TR')} TL` : "";
-                return `
-                <div class="bg-white p-5 rounded-lg shadow-md border-l-4 ${isClosed ? 'border-green-500 opacity-75' : (isCrit ? 'border-red-500' : 'border-yellow-500')} flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div>
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="text-xs font-bold px-2 py-0.5 rounded ${isClosed ? 'bg-green-100 text-green-700' : (isCrit ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700')}">${isClosed ? 'KAPATILDI' : sev + ' UYARI'}</span>
-                            <span class="text-xs text-gray-500">${item.billing_period || ''}</span>
-                        </div>
-                        <h3 class="text-lg font-bold text-gray-800">Sayaç #${item.meter_no || item.invoice_id}</h3>
-                        <p class="text-sm text-gray-600">${item.description || 'Tüketim sapması'} (Z-Score: ${item.z_score ?? 'N/A'})</p>
-                        <span class="text-xs text-gray-500 mt-1 block">Durum: ${item.status}${suggestedText}${item.intervention_note ? ' • Not: ' + item.intervention_note : ''}</span>
-                    </div>
-                    ${isClosed ? '' : `
-                    <button onclick="resolveAnomaly(${item.anomaly_id}, ${item.suggested_saved_amount_tl ?? 'null'})" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-2 rounded-lg transition shadow whitespace-nowrap">
-                        Müdahale Notu Gir / Kapat
-                    </button>`}
-                </div>
-            `}).join('');
-        }
+async function load() {
+    all = (await api("/anomalies")).sort((a, b) => b.billing_period.localeCompare(a.billing_period) || (a.severity === b.severity ? savingOf(b) - savingOf(a) : a.severity === "CRITICAL" ? -1 : 1));
+    const keep = $("period").value;
+    $("period").innerHTML = options([...new Set(all.map(a => a.billing_period))].map(p => [p, fmtPeriod(p)]), "Tümü");
+    $("period").value = keep;
+    renderStats();
+    render();
+}
 
-        async function resolveAnomaly(id, suggestedAmount) {
-            const note = prompt("Lütfen saha müdahale notunuzu girin:");
-            if (!note || !note.trim()) return;
+async function openDetail(id) {
+    try {
+        const a = await api(`/anomalies/${id}`), res = RESOURCES[a.resource_type];
+        activeId = id;
+        $("dTitle").textContent = a.building_name;
+        $("dMeta").innerHTML = `${res.label}, ${esc(a.meter_no)}, ${fmtPeriod(a.billing_period)} ${levelTag(a.severity)}`;
+        $("dDesc").textContent = a.description + (a.z_score !== null ? ` Z-Score: ${fmt(a.z_score, 2)}.` : "");
+        $("dChartLabel").textContent = `Tüketim geçmişi (${res.unit}), kırmızı sütun uyarının dönemi`;
+        $("resolveForm").hidden = !(Session.role === "ENGINEER" && a.status === "OPEN");
+        $("formError").hidden = true;
+        $("note").value = "";
+        $("saved").value = a.suggested_saved_amount_tl ?? "";
+        $("dResult").hidden = a.status === "OPEN";
+        $("dResult").textContent = a.status === "OPEN" ? "" : `${a.intervention_note || "Not girilmemiş."} Sağlanan tasarruf: ${fmtTL(a.saved_amount_tl)}.`;
+        detail.showModal();
+        chart?.destroy();
+        chart = new Chart($("dChart"), {
+            type: "bar",
+            data: { labels: a.history.map(h => axisPeriod(h.billing_period)), datasets: [{ data: a.history.map(h => h.consumption_amount),
+                backgroundColor: a.history.map(h => h.billing_period === a.billing_period ? "#fb7185" : "#2f6f69"), borderRadius: { topLeft: 4, topRight: 4 }, maxBarThickness: 24 }] },
+            options: { scales: { x: gridX, y: gridY(fmtAxis) }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fmt(c.parsed.y)} ${res.unit}` } } } }
+        });
+    } catch (e) { toast(e.message, "error"); }
+}
 
-            const payload = { intervention_note: note.trim() };
-            if (suggestedAmount !== null && suggestedAmount !== undefined) {
-                payload.saved_amount_tl = Number(suggestedAmount);
-            }
-
-            const token = localStorage.getItem("token");
-            const res = await fetch(`http://127.0.0.1:8000/anomalies/${id}/close`, {
-                method: 'POST',
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify(payload)
-            });
-            if (res.ok) {
-                fetchAnomalies();
-            } else {
-                const err = await res.json().catch(() => ({}));
-                alert("Kapatma hatası: " + (err.detail || res.status));
-            }
-        }
-
-        document.addEventListener("DOMContentLoaded", fetchAnomalies);
-    </script>
-
-    <script>
-    (function() {
-      const role = localStorage.getItem("role") || "";
-      if (role !== "ADMIN") {
-        document.querySelectorAll('a[href*="upload.html"]').forEach(el => el.style.display = "none");
-      }
-      if (role === "EXECUTIVE") {
-        document.querySelectorAll('a[href*="anomaly-list.html"]').forEach(el => el.style.display = "none");
-        if (window.location.pathname.endsWith("anomaly-list.html")) {
-          window.location.href = "dashboard.html";
-        }
-      }
-    })();
-    </script>
+$("resolveForm").onsubmit = async e => {
+    e.preventDefault();
+    const body = { intervention_note: $("note").value.trim() };
+    if ($("saved").value !== "") body.saved_amount_tl = Number($("saved").value);
+    $("submitBtn").disabled = true;
+    try {
+        if (!body.intervention_note) throw new Error("Müdahale notu zorunludur.");
+        await api(`/anomalies/${activeId}/resolve`, { method: "PATCH", body });
+        detail.close();
+        toast("Uyarı kapatıldı ve tasarruf kaydedildi.");
+        await load();
+    } catch (err) { $("formError").textContent = err.message; $("formError").hidden = false; }
+    $("submitBtn").disabled = false;
+};
+$("list").onclick = e => { if (e.target.dataset.open) openDetail(Number(e.target.dataset.open)); };
+$("resource").innerHTML = options(Object.entries(RESOURCES).map(([k, r]) => [k, r.label]), "Tümü");
+filterIds.forEach(id => $(id).addEventListener("input", () => { page = 0; render(); }));
+$("prev").onclick = () => { page--; render(); };
+$("next").onclick = () => { page++; render(); };
+$("exportBtn").onclick = () => downloadCSV("enerjiiz-anomaliler.csv", ["Bina", "Abone no", "Kaynak", "Dönem", "Seviye", "Sapma (%)", "Z-Score", "Durum", "Tasarruf (TL)", "Müdahale notu"],
+    filtered().map(a => [a.building_name, a.meter_no, RESOURCES[a.resource_type].label, a.billing_period, LEVELS[a.severity].label, a.deviation_pct ?? "", a.z_score ?? "", a.status === "OPEN" ? "Açık" : "Kapatıldı", savingOf(a), a.intervention_note || ""]));
+chartDefaults();
+load().catch(e => { $("list").innerHTML = `<tr><td colspan="8" class="empty">${esc(e.message)}</td></tr>`; });
+</script>
 </body>
 </html>

@@ -7,7 +7,7 @@ from app.models.building import Building
 from app.models.invoice import Invoice
 from app.models.meter import Meter
 from app.services.anomaly import detect
-from app.schemas.anomaly import AnomalyCloseRequest, AnomalyResponse
+from app.schemas.anomaly import AnomalyCloseRequest, AnomalyDetail, AnomalyResponse, ConsumptionPoint
 
 
 def _calculate_suggested_saved_amount(db: Session, invoice: Invoice | None) -> Decimal | None:
@@ -18,9 +18,9 @@ def _calculate_suggested_saved_amount(db: Session, invoice: Invoice | None) -> D
         select(Invoice.total_cost_tl)
         .where(
             Invoice.meter_id == invoice.meter_id,
-            Invoice.invoice_id != invoice.invoice_id,
+            Invoice.billing_period < invoice.billing_period,
         )
-        .order_by(Invoice.invoice_id.desc())
+        .order_by(Invoice.billing_period.desc())
         .limit(6)
     )
     previous_costs = [Decimal(str(val)) for val in db.scalars(stmt).all() if val is not None]
@@ -61,15 +61,20 @@ def _to_anomaly_response(db: Session, anomaly: Anomaly) -> AnomalyResponse:
             severity = res.level
         dev_pct = round(res.deviation_pct, 1) if res.deviation_pct is not None else None
         z_val = round(res.z_score, 2) if res.z_score is not None else None
-        b_name = building.building_name if building else f"Bina #{meter.building_id}"
-        sapma_str = f"%{dev_pct:+.1f} sapma" if dev_pct is not None else "eşik aşımı"
-        desc = f"{b_name} ({meter.resource_type}) • {invoice.billing_period} dönemi: {float(invoice.consumption_amount):,.2f} ({sapma_str})"
+        unit = "kWh" if meter.resource_type == "ELECTRICITY" else "m³"
+        amount = f"{float(invoice.consumption_amount):,.0f}".replace(",", ".")
+        desc = f"Dönem tüketimi {amount} {unit}"
+        if dev_pct is not None:
+            direction = "üzerinde" if dev_pct > 0 else "altında"
+            desc += f", önceki 6 dönem ortalamasının %{abs(dev_pct):.0f} {direction}"
+        desc += "."
 
     return AnomalyResponse(
         anomaly_id=anomaly.anomaly_id,
         invoice_id=anomaly.invoice_id,
         status=anomaly.status,
         meter_no=meter.subscriber_no if meter else f"Sayaç #{invoice.meter_id if invoice else '?'}",
+        building_id=building.building_id if building else None,
         building_name=building.building_name if building else None,
         billing_period=invoice.billing_period if invoice else None,
         resource_type=meter.resource_type if meter else None,
@@ -84,6 +89,37 @@ def _to_anomaly_response(db: Session, anomaly: Anomaly) -> AnomalyResponse:
         closed_by=anomaly.closed_by,
         created_at=anomaly.created_at,
     )
+
+
+class AnomalyNotFound(Exception):
+    pass
+
+
+class AnomalyAlreadyClosed(Exception):
+    pass
+
+
+def get_anomaly_detail(db: Session, anomaly_id: int) -> AnomalyDetail:
+    anomaly = db.get(Anomaly, anomaly_id)
+    if anomaly is None:
+        raise AnomalyNotFound
+    invoice = db.get(Invoice, anomaly.invoice_id)
+    rows = (
+        db.query(Invoice)
+        .filter(Invoice.meter_id == invoice.meter_id, Invoice.billing_period <= invoice.billing_period)
+        .order_by(Invoice.billing_period.desc())
+        .limit(12)
+        .all()
+    )
+    history = [
+        ConsumptionPoint(
+            billing_period=r.billing_period,
+            consumption_amount=float(r.consumption_amount),
+            total_cost_tl=float(r.total_cost_tl),
+        )
+        for r in reversed(rows)
+    ]
+    return AnomalyDetail(**_to_anomaly_response(db, anomaly).model_dump(), history=history)
 
 
 def list_anomalies(db: Session, status: str | None = None) -> list[AnomalyResponse]:
@@ -103,10 +139,10 @@ def close_anomaly(
 ) -> AnomalyResponse:
     anomaly = db.get(Anomaly, anomaly_id)
     if anomaly is None:
-        raise ValueError("Anomaly not found")
+        raise AnomalyNotFound
 
     if anomaly.status == "CLOSED":
-        raise ValueError("Anomaly is already closed")
+        raise AnomalyAlreadyClosed
 
     invoice = anomaly.invoice or db.get(Invoice, anomaly.invoice_id)
     suggested = _calculate_suggested_saved_amount(db, invoice)

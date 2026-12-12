@@ -1,9 +1,10 @@
 """JWT ile giriş yapan kullanıcıyı bulan ve rol kontrolü yapan dependency'ler.
 
-Kullanım (skills/backend-mssql.md rol kuralları):
-    Sadece ADMIN:            Depends(require_roles(UserRole.ADMIN))
-    ENGINEER ve ADMIN:       Depends(require_roles(UserRole.ENGINEER, UserRole.ADMIN))
-    Tüm roller (giriş şart): Depends(get_current_user)
+Kullanım (yetki matrisi: README 14.2):
+    AdminUser         yalnızca ADMIN
+    EngineerUser      yalnızca ENGINEER
+    StaffUser         ADMIN ve ENGINEER
+    CurrentUser       giriş yapmış herkes
 """
 
 from typing import Annotated
@@ -17,18 +18,20 @@ from app.core.security import decode_access_token
 from app.database import get_db
 from app.models.user import User, UserRole
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 
 def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
+    token: Annotated[str | None, Depends(oauth2_scheme)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Oturum geçersiz veya süresi dolmuş. Lütfen tekrar giriş yapın.",
+        detail="Oturumunuz yok veya süresi dolmuş. Lütfen giriş yapın.",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    if not token:
+        raise credentials_error
     try:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
@@ -53,3 +56,10 @@ def require_roles(*allowed_roles: UserRole):
         return current_user
 
     return role_checker
+
+
+DbSession = Annotated[Session, Depends(get_db)]
+CurrentUser = Annotated[User, Depends(get_current_user)]
+AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
+EngineerUser = Annotated[User, Depends(require_roles(UserRole.ENGINEER))]
+StaffUser = Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.ENGINEER))]

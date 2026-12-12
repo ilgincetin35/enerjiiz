@@ -19,6 +19,7 @@ class AnomalyResponse(BaseModel):
     invoice_id: int
     status: str
     meter_no: str | None = None
+    building_id: int | None = None
     building_name: str | None = None
     billing_period: str | None = None
     resource_type: str | None = None
@@ -32,3 +33,13 @@ class AnomalyResponse(BaseModel):
     closed_at: datetime | None = None
     closed_by: int | None = None
     created_at: datetime
+
+
+class ConsumptionPoint(BaseModel):
+    billing_period: str
+    consumption_amount: float
+    total_cost_tl: float
+
+
+class AnomalyDetail(AnomalyResponse):
+    history: list[ConsumptionPoint] = Field(description="Aynı sayacın son 12 dönemi, eskiden yeniye")

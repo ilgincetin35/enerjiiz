@@ -1,0 +1,29 @@
+﻿README Key,Jira Key,Issue Type,Summary,Assignee,Sprint,Due Date,Status,Not
+EIZ-001,EN-18,Task,Jira panosu ve Sprint 1 kurulumu,Kübra,Sprint 1,2026-12-01,Done,Jira ile uyumlu
+EIZ-002,EN-18,Task,"GitHub repo, dal koruma kuralları, README / AGENTS.md / skills/",Kübra,Sprint 1,2026-12-01,Done,Jira ile uyumlu
+EIZ-003,EN-18,Task,GitHub MCP bağlantısının ekipte kurulması,Kübra,Sprint 1,2026-12-01,Done,Jira ile uyumlu
+EIZ-004,EN-26,Task,MS SQL Server kurulumu ve EnerjiIzDB oluşturulması,Ilgın,Sprint 1,2026-12-01,Done,Jira ile uyumlu
+EIZ-005,EN-22,Story,FastAPI proje iskeleti ve /docs,Yağmur,Sprint 1,2026-12-01,Done,Jira ile uyumlu
+EIZ-006,EN-30,Task,Ekran taslakları (wireframe),Kardelen,Sprint 1,2026-12-01,Done,Jira ile uyumlu
+EIZ-007,EN-19,Story,"schema.sql: 5 tablo, PK/FK/UNIQUE/CHECK kısıtları",Kübra,Sprint 1,2026-12-02,Done,Jira ile uyumlu
+EIZ-008,EN-23,Story,FastAPI–MS SQL bağlantısı,Yağmur,Sprint 1,2026-12-02,Done,"Jira ile uyumlu. Uygulama SQLite ile çalışıyor, MS SQL bağlantısı kullanılmıyor"
+EIZ-009,EN-23,Story,JWT giriş ve 3 rol için RBAC,Yağmur,Sprint 1,2026-12-02,Done,Jira ile uyumlu
+EIZ-010,EN-31,Story,Mobil giriş ekranı,Kardelen,Sprint 1,2026-12-02,Done,Jira ile uyumlu
+EIZ-011,EN-24,Story,Bina ve sayaç CRUD uç noktaları,Yağmur,Sprint 1,2026-12-03,Done,Jira ile uyumlu
+EIZ-012,EN-24,Story,"Toplu Excel/CSV yükleme, doğrulama ve sayaç eşleştirme",Yağmur,Sprint 1,2026-12-03,Done,Jira ile uyumlu
+EIZ-013,EN-28,Task,12 aylık sentetik veri ve demo dosyası,Ilgın,Sprint 1,2026-12-03,Done,Jira ile uyumlu
+EIZ-014,EN-32,Story,Mobil Excel yükleme ekranı,Kardelen,Sprint 1,2026-12-03,Done,Jira ile uyumlu
+EIZ-015,"EN-25, EN-33",Story,Manuel fatura API'si ve formu,"Yağmur, Kardelen",Sprint 1,2026-12-04,Done,Jira ile uyumlu
+EIZ-016,"EN-29, EN-21",Task,Sprint 1 Swagger testleri ve v0.1.0 etiketi,"Ilgın, Kübra",Sprint 1,2026-12-04,Done,Jira ile uyumlu
+EIZ-017,EN-34,Story,Anomali tespit motoru (hareketli ortalama + Z-Score),Kübra,Sprint 2,2026-12-05,Done,Jira ile uyumlu
+EIZ-018,EN-34,Story,Kategori bazlı 1–100 kıyaslama puanı,Kübra,Sprint 2,2026-12-05,Done,Jira ile uyumlu
+EIZ-019,EN-37,Story,Anomali kapatma ve tasarruf hesabı API'si,Yağmur,Sprint 2,2026-12-05,Done,Jira ile uyumlu
+EIZ-020,"EN-37, EN-40",Story,Yönetim KPI API'si ve SQL rapor sorguları,"Yağmur, Ilgın",Sprint 2,2026-12-05,Done,Jira ile uyumlu
+EIZ-021,EN-43,Story,Mobil anomali uyarı ekranı,Kardelen,Sprint 2,2026-12-05,Done,Jira ile uyumlu
+EIZ-022,EN-35,Story,Algoritmanın yükleme akışına bağlanması,Kübra,Sprint 2,2026-12-06,Done,Jira ile uyumlu
+EIZ-023,EN-44,Story,Chart.js yönetim paneli,Kardelen,Sprint 2,2026-12-06,Done,Jira ile uyumlu
+EIZ-024,EN-38,Task,CORS ve ön–arka uç entegrasyonu,Yağmur,Sprint 2,2026-12-06,Done,Jira ile uyumlu
+EIZ-025,EN-41,Task,3 rolle uçtan uca test ve Bug kayıtları,Ilgın,Sprint 2,2026-12-06,Done,Jira ile uyumlu
+EIZ-026,"EN-39, EN-45",Task,Hata düzeltmeleri ve mobil son kontroller,Tüm ekip,Sprint 2,2026-12-07,Done,Jira ile uyumlu
+EIZ-027,EN-36,Task,v1.0.0 Release ve Sprint 2 kapanışı,Kübra,Sprint 2,2026-12-07,Done,Jira ile uyumlu
+EIZ-028,EN-42,Task,"ROI tablosu, sunum ve demo provası",Ilgın,Sprint 2,2026-12-07,Done,Jira ile uyumlu

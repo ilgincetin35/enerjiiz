@@ -1,4 +1,4 @@
-﻿from decimal import Decimal
+from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 from app.models.building import BuildingType
 
@@ -8,7 +8,6 @@ class BuildingCreate(BaseModel):
     building_type: BuildingType
     area_sqm: Decimal = Field(..., gt=0, max_digits=10, decimal_places=2)
     occupant_count: int = Field(default=0, ge=0)
-    efficiency_score: int | None = Field(default=None, ge=1, le=100)
 
 
 class BuildingUpdate(BaseModel):
@@ -16,7 +15,6 @@ class BuildingUpdate(BaseModel):
     building_type: BuildingType | None = None
     area_sqm: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     occupant_count: int | None = Field(default=None, ge=0)
-    efficiency_score: int | None = Field(default=None, ge=1, le=100)
 
 
 class BuildingRead(BaseModel):

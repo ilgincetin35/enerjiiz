@@ -1,102 +1,65 @@
-﻿from typing import Annotated
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user, require_roles
-from app.database import get_db
-from app.models.user import User, UserRole
+from app.core.deps import AdminUser, CurrentUser, DbSession
+from app.core.docs import AUTH_RESPONSES
+from app.models.building import Building
 from app.schemas.building import BuildingCreate, BuildingRead, BuildingUpdate
-from app.services.building_service import (
-    create_building,
-    delete_building,
-    get_building_by_id,
-    list_buildings,
-    update_building,
-)
+from app.schemas.meter import MeterRead
+from app.services import building_service, meter_service
 
-router = APIRouter(prefix="/buildings", tags=["Buildings"])
-
-EditorOrAdmin = Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.ENGINEER))]
-CurrentUser = Annotated[User, Depends(get_current_user)]
+router = APIRouter(prefix="/buildings", tags=["Binalar"], responses=AUTH_RESPONSES)
 
 
-@router.post("", response_model=BuildingRead, status_code=status.HTTP_201_CREATED)
-def create_building_endpoint(
-    data: BuildingCreate,
-    db: Annotated[Session, Depends(get_db)],
-    _: EditorOrAdmin,
-):
-    try:
-        return create_building(db, data)
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Bina verisi veritabanı kısıtlarına uymuyor.",
-        ) from exc
-
-
-@router.get("", response_model=list[BuildingRead])
-def list_buildings_endpoint(
-    db: Annotated[Session, Depends(get_db)],
-    _: CurrentUser,
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=100, ge=1, le=500),
-):
-     return list_buildings(db, skip=skip, limit=limit)
-    
-
-
-@router.get("/{building_id}", response_model=BuildingRead)
-def get_building_endpoint(
-    building_id: int,
-    db: Annotated[Session, Depends(get_db)],
-    _: CurrentUser,
-):
-    building = get_building_by_id(db, building_id)
+def _get_or_404(db, building_id: int) -> Building:
+    building = building_service.get_building_by_id(db, building_id)
     if not building:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bina bulunamadı.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Bina bulunamadı.")
     return building
 
 
-@router.put("/{building_id}", response_model=BuildingRead)
-@router.patch("/{building_id}", response_model=BuildingRead)
-def update_building_endpoint(
-    building_id: int,
-    data: BuildingUpdate,
-    db: Annotated[Session, Depends(get_db)],
-    _: EditorOrAdmin,
+@router.get("", response_model=list[BuildingRead], summary="Binaları listele")
+def list_buildings(
+    db: DbSession,
+    _: CurrentUser,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ):
-    building = get_building_by_id(db, building_id)
-    if not building:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bina bulunamadı.")
-    try:
-        return update_building(db, building, data)
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Güncellenen bina verisi veritabanı kısıtlarına uymuyor.",
-        ) from exc
+    return building_service.list_buildings(db, skip=skip, limit=limit)
 
 
-@router.delete("/{building_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_building_endpoint(
-    building_id: int,
-    db: Annotated[Session, Depends(get_db)],
-    _: EditorOrAdmin,
-):
-    building = get_building_by_id(db, building_id)
-    if not building:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bina bulunamadı.")
+@router.post("", response_model=BuildingRead, status_code=status.HTTP_201_CREATED, summary="Bina ekle")
+def create_building(data: BuildingCreate, db: DbSession, _: AdminUser):
+    return building_service.create_building(db, data)
+
+
+@router.get("/{building_id}", response_model=BuildingRead, summary="Bina ayrıntısı")
+def get_building(building_id: int, db: DbSession, _: CurrentUser):
+    return _get_or_404(db, building_id)
+
+
+@router.get("/{building_id}/meters", response_model=list[MeterRead], summary="Binanın sayaçları")
+def get_building_meters(building_id: int, db: DbSession, _: CurrentUser):
+    _get_or_404(db, building_id)
+    return meter_service.list_meters(db, building_id=building_id, limit=500)
+
+
+@router.put("/{building_id}", response_model=BuildingRead, summary="Binayı güncelle")
+def update_building(building_id: int, data: BuildingUpdate, db: DbSession, _: AdminUser):
+    """Yalnızca gönderilen alanlar değişir. Verimlilik puanları yeniden hesaplanır."""
+    return building_service.update_building(db, _get_or_404(db, building_id), data)
+
+
+@router.delete("/{building_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Binayı sil")
+def delete_building(building_id: int, db: DbSession, _: AdminUser):
+    """Sayacı olan bina silinemez."""
+    building = _get_or_404(db, building_id)
+    if meter_service.list_meters(db, building_id=building_id, limit=1):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bu binaya bağlı sayaçlar olduğu için silinemez.")
     try:
-        delete_building(db, building)
+        building_service.delete_building(db, building)
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Bu binaya bağlı sayaç/fatura kayıtları olduğu için silinemedi.",
-        ) from exc
-    return None
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bu binaya bağlı kayıtlar olduğu için silinemez.") from exc

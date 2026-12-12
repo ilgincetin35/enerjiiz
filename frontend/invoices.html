@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faturalar - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.6">
+    <script src="js/config.js?v=1.1.6"></script>
+    <script src="js/sidebar.js?v=1.1.6"></script>
+</head>
+<body>
+<div class="shell">
+    <aside id="appSidebar" class="side"></aside>
+    <main class="content">
+        <header class="head">
+            <div><h1>Faturalar</h1><p id="subtitle">Kayıtlı elektrik, su ve doğalgaz faturaları</p></div>
+            <a class="btn btn-main" href="manual-entry.html" data-admin hidden>Fatura gir</a>
+        </header>
+        <section class="card">
+            <div class="card-body grid sm:grid-cols-3 gap-3">
+                <div class="field"><label for="building">Bina</label><select id="building" class="input"></select></div>
+                <div class="field"><label for="resource">Kaynak</label><select id="resource" class="input"></select></div>
+                <div class="field"><label for="period">Dönem</label><select id="period" class="input"></select></div>
+            </div>
+            <div class="table-wrap" style="border-top:1px solid var(--line)"><table class="data">
+                <thead><tr><th>Dönem</th><th>Bina</th><th>Kaynak</th><th>Abone no</th><th class="r">Tüketim</th><th class="r">Tutar (TL)</th><th>Giriş yöntemi</th></tr></thead>
+                <tbody id="list"><tr><td colspan="7" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+            <div class="pager"><span id="pageInfo"></span><div class="flex gap-2"><button type="button" class="btn" id="prev">Önceki</button><button type="button" class="btn" id="next">Sonraki</button></div></div>
+        </section>
+    </main>
+</div>
+<script>
+const PAGE = 20;
+let page = 0;
+
+async function load() {
+    const params = new URLSearchParams({ skip: page * PAGE, limit: PAGE });
+    for (const [id, key] of [["building", "building_id"], ["resource", "resource_type"], ["period", "billing_period"]]) if ($(id).value) params.set(key, $(id).value);
+    try {
+        const { total, items } = await api(`/invoices?${params}`), pages = Math.max(1, Math.ceil(total / PAGE));
+        $("list").innerHTML = items.map(i => `<tr><td class="whitespace-nowrap">${fmtPeriod(i.billing_period)}</td><td><strong class="font-semibold">${esc(i.building_name)}</strong></td>
+            <td>${RESOURCES[i.resource_type].label}</td><td>${esc(i.subscriber_no)}</td><td class="r">${fmt(i.consumption_amount)} ${RESOURCES[i.resource_type].unit}</td>
+            <td class="r">${fmt(i.total_cost_tl, 2)}</td><td>${i.entry_method === "FORM" ? "Form" : "Dosya"}</td></tr>`).join("") || `<tr><td colspan="7" class="empty">Bu filtrelere uyan fatura yok.</td></tr>`;
+        $("pageInfo").textContent = `${fmt(total)} fatura, sayfa ${page + 1} / ${pages}`;
+        $("prev").disabled = page === 0;
+        $("next").disabled = page >= pages - 1;
+    } catch (e) { $("list").innerHTML = `<tr><td colspan="7" class="empty">${esc(e.message)}</td></tr>`; }
+}
+["building", "resource", "period"].forEach(id => $(id).onchange = () => { page = 0; load(); });
+$("prev").onclick = () => { page--; load(); };
+$("next").onclick = () => { page++; load(); };
+$("resource").innerHTML = options(Object.entries(RESOURCES).map(([k, r]) => [k, r.label]), "Tümü");
+(async () => {
+    try {
+        const [buildings, periods] = await Promise.all([api("/buildings?limit=500"), api("/kpi/by-period")]);
+        $("building").innerHTML = options(buildings.sort((a, b) => a.building_name.localeCompare(b.building_name, "tr")).map(b => [b.building_id, b.building_name]), "Tümü");
+        $("period").innerHTML = options(periods.reverse().map(p => [p.billing_period, fmtPeriod(p.billing_period)]), "Tümü");
+    } catch (e) { toast(e.message, "error"); }
+    load();
+})();
+</script>
+</body>
+</html>

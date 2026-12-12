@@ -8,14 +8,11 @@ from app.schemas.kpi import BuildingKpiItem, KpiOverviewResponse, ResourceKpiIte
 
 
 def get_kpi_overview(db: Session, billing_period: str | None = None) -> KpiOverviewResponse:
-    invoice_query = db.query(
-        func.coalesce(func.sum(Invoice.consumption_amount), 0),
-        func.coalesce(func.sum(Invoice.total_cost_tl), 0),
-    )
+    invoice_query = db.query(func.coalesce(func.sum(Invoice.total_cost_tl), 0))
     if billing_period:
         invoice_query = invoice_query.filter(Invoice.billing_period == billing_period)
 
-    total_consumption, total_cost_tl = invoice_query.one()
+    total_cost_tl = invoice_query.scalar()
 
     anomaly_query = db.query(
         func.coalesce(func.sum(Anomaly.saved_amount_tl), 0),
@@ -36,7 +33,6 @@ def get_kpi_overview(db: Session, billing_period: str | None = None) -> KpiOverv
     total_saved_amount_tl, open_count, closed_count = anomaly_query.one()
 
     return KpiOverviewResponse(
-        total_consumption=float(total_consumption or 0),
         total_cost_tl=float(total_cost_tl or 0),
         total_saved_amount_tl=float(total_saved_amount_tl or 0),
         open_anomalies_count=int(open_count or 0),
@@ -55,8 +51,9 @@ def get_kpis_by_building(
         db.query(
             Building.building_id,
             Building.building_name,
+            Building.building_type,
+            Building.area_sqm,
             Building.efficiency_score,
-            func.coalesce(func.sum(Invoice.consumption_amount), 0).label("total_consumption"),
             func.coalesce(func.sum(Invoice.total_cost_tl), 0).label("total_cost_tl"),
             func.coalesce(func.sum(Anomaly.saved_amount_tl), 0).label("saved_amount_tl"),
         )
@@ -66,6 +63,8 @@ def get_kpis_by_building(
         .group_by(
             Building.building_id,
             Building.building_name,
+            Building.building_type,
+            Building.area_sqm,
             Building.efficiency_score,
         )
         .order_by(Building.building_id.asc())
@@ -76,7 +75,8 @@ def get_kpis_by_building(
         BuildingKpiItem(
             building_id=row.building_id,
             building_name=row.building_name,
-            total_consumption=float(row.total_consumption or 0),
+            building_type=getattr(row.building_type, "value", row.building_type),
+            area_sqm=float(row.area_sqm),
             total_cost_tl=float(row.total_cost_tl or 0),
             saved_amount_tl=float(row.saved_amount_tl or 0),
             efficiency_score=row.efficiency_score,
@@ -114,22 +114,51 @@ def get_kpis_by_resource(
         for row in rows
     ]
 
+
+def _resource_columns():
+    """Kaynak bazlı tüketim ve tutar sütunları (farklı birimler birbirine toplanmaz)."""
+    return [
+        func.coalesce(func.sum(case((Meter.resource_type == resource, column), else_=0)), 0).label(
+            f"{resource.lower()}_{suffix}"
+        )
+        for column, suffix in ((Invoice.consumption_amount, "consumption"), (Invoice.total_cost_tl, "cost_tl"))
+        for resource in ("ELECTRICITY", "WATER", "GAS")
+    ]
+
+
+def _period_item(row) -> dict:
+    values = row._asdict()
+    values.pop("building_id", None)
+    return {k: v if k == "billing_period" else float(v or 0) for k, v in values.items()}
+
+
 def get_kpis_by_period(db: Session) -> list[dict]:
     rows = (
         db.query(
             Invoice.billing_period,
-            func.coalesce(func.sum(Invoice.consumption_amount), 0).label("total_consumption"),
             func.coalesce(func.sum(Invoice.total_cost_tl), 0).label("total_cost_tl"),
+            *_resource_columns(),
         )
+        .join(Meter, Meter.meter_id == Invoice.meter_id)
         .group_by(Invoice.billing_period)
         .order_by(Invoice.billing_period.asc())
         .all()
     )
-    return [
-        {
-            "billing_period": r.billing_period,
-            "total_consumption": float(r.total_consumption or 0),
-            "total_cost_tl": float(r.total_cost_tl or 0),
-        }
-        for r in rows
-    ]
+    return [_period_item(r) for r in rows]
+
+
+def get_kpis_by_building_period(db: Session) -> list[dict]:
+    """Her bina ve dönem için gider ile kaynak bazlı tüketim (ısı haritası, bina detayı)."""
+    rows = (
+        db.query(
+            Meter.building_id,
+            Invoice.billing_period,
+            func.coalesce(func.sum(Invoice.total_cost_tl), 0).label("total_cost_tl"),
+            *_resource_columns(),
+        )
+        .join(Invoice, Invoice.meter_id == Meter.meter_id)
+        .group_by(Meter.building_id, Invoice.billing_period)
+        .order_by(Meter.building_id.asc(), Invoice.billing_period.asc())
+        .all()
+    )
+    return [{"building_id": r.building_id, **_period_item(r)} for r in rows]
