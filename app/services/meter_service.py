@@ -1,12 +1,15 @@
-from sqlalchemy.orm import Session
-
-from app.models.meter import Meter
-
 from io import BytesIO
+
 from openpyxl import load_workbook
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from app.models.building import Building
+from app.models.meter import Meter
 from app.schemas.meter import BulkMeterErrorItem, BulkMeterUploadResponse, MeterCreate
+from app.services.benchmark_service import refresh_efficiency_scores
+
+
 def get_meter_by_subscriber_and_resource(
     db: Session, subscriber_no: str, resource_type
 ) -> Meter | None:
@@ -60,6 +63,7 @@ def update_meter(db: Session, db_meter: Meter, data) -> Meter:
     for key, value in payload.items():
         setattr(db_meter, key, value)
     db.commit()
+    refresh_efficiency_scores(db)
     db.refresh(db_meter)
     return db_meter
 
@@ -67,10 +71,16 @@ def update_meter(db: Session, db_meter: Meter, data) -> Meter:
 def delete_meter(db: Session, db_meter: Meter) -> None:
     db.delete(db_meter)
     db.commit()
+    refresh_efficiency_scores(db)
+
+
 def bulk_create_meters_from_excel(
     db: Session, file_bytes: bytes
 ) -> BulkMeterUploadResponse:
-    wb = load_workbook(filename=BytesIO(file_bytes), data_only=True)
+    try:
+        wb = load_workbook(filename=BytesIO(file_bytes), data_only=True)
+    except Exception as exc:
+        raise ValueError("Excel dosyası okunamadı. Dosyanın .xlsx biçiminde olduğundan emin olun.") from exc
     ws = wb.active
 
     rows = list(ws.iter_rows(values_only=True))
@@ -90,7 +100,7 @@ def bulk_create_meters_from_excel(
     required_cols = {"building_id", "subscriber_no", "resource_type"}
     if not required_cols.issubset(set(headers)):
         missing = sorted(required_cols - set(headers))
-        raise ValueError(f"Excel basliklarinda eksik kolonlar var: {', '.join(missing)}")
+        raise ValueError(f"Dosyada şu sütunlar eksik: {', '.join(missing)}")
 
     idx_building = headers.index("building_id")
     idx_sub = headers.index("subscriber_no")
@@ -118,7 +128,7 @@ def bulk_create_meters_from_excel(
                 BulkMeterErrorItem(
                     row=excel_row_num,
                     subscriber_no=sub_str or None,
-                    error="Gecersiz building_id degeri.",
+                    error="Geçersiz bina numarası.",
                 )
             )
             continue
@@ -128,7 +138,7 @@ def bulk_create_meters_from_excel(
                 BulkMeterErrorItem(
                     row=excel_row_num,
                     subscriber_no=sub_str or None,
-                    error="subscriber_no ve resource_type bos olamaz.",
+                    error="Abone numarası ve kaynak türü boş olamaz.",
                 )
             )
             continue
@@ -139,7 +149,7 @@ def bulk_create_meters_from_excel(
                 BulkMeterErrorItem(
                     row=excel_row_num,
                     subscriber_no=sub_str,
-                    error=f"building_id={b_id} ile kayitli bina bulunamadi.",
+                    error=f"{b_id} numaralı bina bulunamadı.",
                 )
             )
             continue
@@ -150,7 +160,7 @@ def bulk_create_meters_from_excel(
                 BulkMeterErrorItem(
                     row=excel_row_num,
                     subscriber_no=sub_str,
-                    error="Bu abone/tesisat numarasi ve kaynak tipi zaten kayitli.",
+                    error="Bu abone numarası ve kaynak türü zaten kayıtlı.",
                 )
             )
             continue
@@ -163,23 +173,10 @@ def bulk_create_meters_from_excel(
             )
             meter = create_meter(db, meter_payload)
             created_meters.append(meter)
-        except IntegrityError as exc:
+        except (IntegrityError, ValueError):
             db.rollback()
             errors.append(
-                BulkMeterErrorItem(
-                    row=excel_row_num,
-                    subscriber_no=sub_str,
-                    error=f"Veritabani kisit ihlali: {exc}",
-                )
-            )
-        except Exception as exc:
-            db.rollback()
-            errors.append(
-                BulkMeterErrorItem(
-                    row=excel_row_num,
-                    subscriber_no=sub_str,
-                    error=f"Kayit sirasinda hata: {exc}",
-                )
+                BulkMeterErrorItem(row=excel_row_num, subscriber_no=sub_str, error="Kayıt geçersiz; bilgileri kontrol edin.")
             )
 
     processed_count = len(created_meters) + len(errors)

@@ -1,4 +1,4 @@
-﻿from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 from app.models.meter import ResourceType
 
 
@@ -21,6 +21,8 @@ class MeterRead(BaseModel):
     building_id: int
     subscriber_no: str
     resource_type: ResourceType
+
+
 class BulkMeterErrorItem(BaseModel):
     row: int
     subscriber_no: str | None = None

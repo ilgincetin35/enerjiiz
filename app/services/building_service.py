@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.models.building import Building
 from app.schemas.building import BuildingCreate, BuildingUpdate
+from app.services.benchmark_service import refresh_efficiency_scores
 
 
 def create_building(db: Session, data: BuildingCreate) -> Building:
@@ -30,6 +31,7 @@ def update_building(db: Session, building: Building, data: BuildingUpdate) -> Bu
     for key, value in data.model_dump(exclude_unset=True).items():
         setattr(building, key, value)
     db.commit()
+    refresh_efficiency_scores(db)
     db.refresh(building)
     return building
 
@@ -37,3 +39,4 @@ def update_building(db: Session, building: Building, data: BuildingUpdate) -> Bu
 def delete_building(db: Session, building: Building) -> None:
     db.delete(building)
     db.commit()
+    refresh_efficiency_scores(db)

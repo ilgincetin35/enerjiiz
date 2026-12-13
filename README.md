@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/assets/logo.png" alt="Enerjiİz Logo" width="160"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.png">
+  <img src="docs/assets/logo.png" alt="Enerjiİz Logo" width="420">
+</picture>
 
 # Enerjiİz
 
@@ -8,7 +11,7 @@
 
 *Kamu kurumları için web tabanlı Karar Destek ve Enerji İstihbaratı (Energy Intelligence) platformu*
 
-![Durum](https://img.shields.io/badge/durum-geliştirme%20aşamasında-orange)
+![Durum](https://img.shields.io/badge/durum-tamamlandı-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688)
 ![Veritabanı](https://img.shields.io/badge/DB-MS%20SQL%20Server-CC2927)
@@ -17,7 +20,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Proje durumu:** Enerjiİz **1–8 Aralık 2026** tarihleri arasında 4 kişilik bir ekip tarafından geliştirilmektedir. Bu belgede anlatılan özellikler, algoritmalar, tablolar ve API uç noktaları **hedeflenen tasarımı** ifade eder. Her bileşenin gerçekleşme durumu [Öne Çıkan Özellikler](#6-projenin-öne-çıkan-özellikleri) tablosunda ayrıca izlenir. Henüz kesinleşmemiş kararlar metin içinde **`[VARSAYIM]`** veya **`[AÇIK KARAR]`** etiketiyle işaretlenmiş ve [Varsayımlar ve Açık Kararlar](#27-varsayımlar-ve-açık-kararlar) bölümünde toplanmıştır.
+> **Proje durumu:** Enerjiİz **1–8 Aralık 2026** tarihleri arasında 4 kişilik bir ekip tarafından geliştirilmiş ve `v1.0.0` sürümü yayımlanmıştır. Arayüzü ve API'si yenilenen `v1.1.0` sürümünün teslimi **15 Aralık 2026**'dır. Veritabanı adresi `.env` dosyasındaki `DATABASE_URL` ile seçilir: boş bırakılırsa demo, depodaki **SQLite** veritabanıyla (`enerji.db`) kurulumsuz çalışır; `mssql+pyodbc://...` adresi verilirse MS SQL Server kullanılır (bkz. [24.5](#245-ms-sql-server)). Her bileşenin gerçekleşme durumu [Öne Çıkan Özellikler](#6-projenin-öne-çıkan-özellikleri) tablosunda ayrıca izlenir. Henüz kesinleşmemiş kararlar metin içinde **`[VARSAYIM]`** veya **`[AÇIK KARAR]`** etiketiyle işaretlenmiş ve [Varsayımlar ve Açık Kararlar](#27-varsayımlar-ve-açık-kararlar) bölümünde toplanmıştır.
 
 ---
 
@@ -143,22 +146,22 @@ flowchart LR
 
 ## 6. Projenin Öne Çıkan Özellikleri
 
-Aşağıdaki tablo, özelliklerin **planlanan** kapsamını ve güncel durumunu gösterir. Durumlar geliştirme ilerledikçe güncellenmelidir.
+Aşağıdaki tablo, özelliklerin kapsamını ve güncel durumunu gösterir.
 
 | Özellik | Açıklama | Sprint | Sorumlu | Durum |
 |---------|----------|:------:|---------|:-----:|
-| JWT giriş + RBAC | 3 rol ile ekran ve işlem bazlı yetkilendirme | 1 | Yağmur | 🟡 Planlandı |
-| Bina/sayaç yönetimi | Bina ve sayaç (tesisat no) CRUD işlemleri | 1 | Yağmur | 🟡 Planlandı |
-| Toplu CSV/Excel yükleme | `.csv`, `.xlsx`, `.xls` dosyalarının satır bazlı doğrulama ile içe aktarılması | 1 | Yağmur, Kardelen | 🟡 Planlandı |
-| Sayaç eşleştirme | Tesisat/abone numarası ile faturanın sayaca ve binaya otomatik bağlanması | 1 | Yağmur | 🟡 Planlandı |
-| Manuel fatura formu | Tekil veya ara dönem faturaları için doğrulamalı web formu | 1 | Yağmur, Kardelen | 🟡 Planlandı |
+| JWT giriş + RBAC | 3 rol ile ekran ve işlem bazlı yetkilendirme | 1 | Yağmur | 🟢 Tamamlandı |
+| Bina/sayaç yönetimi | Bina ve sayaç (tesisat no) CRUD işlemleri | 1 | Yağmur | 🟢 Tamamlandı |
+| Toplu CSV/Excel yükleme | `.csv` ve `.xlsx` dosyalarının satır bazlı doğrulama ile içe aktarılması | 1 | Yağmur, Kardelen | 🟢 Tamamlandı |
+| Sayaç eşleştirme | Tesisat/abone numarası ile faturanın sayaca ve binaya otomatik bağlanması | 1 | Yağmur | 🟢 Tamamlandı |
+| Manuel fatura formu | Tekil veya ara dönem faturaları için doğrulamalı web formu | 1 | Yağmur, Kardelen | 🟢 Tamamlandı |
 | m² oranlı paylaştırma | Ortak sayaçtan beslenen blokların faturalarının alan oranında bölüştürülmesi | 2 | Kübra | 🟡 Planlandı `[AÇIK KARAR]` |
-| Anomali tespit motoru | Hareketli ortalama sapması + Z-Score ile çift ölçütlü analiz | 2 | Kübra | 🟡 Planlandı |
-| Bina kıyaslama puanı | Kategori içi yüzdelik sıralamaya dayalı 1–100 puan | 2 | Kübra | 🟡 Planlandı |
-| Anomali kapatma | Teknik sorumlunun müdahale notu girerek uyarıyı kapatması | 2 | Yağmur, Kardelen | 🟡 Planlandı |
-| Yönetici dashboard'u | KPI kartları, trend grafikleri, en verimsiz binalar | 2 | Kardelen, Yağmur | 🟡 Planlandı |
-| Tasarruf / ROI raporu | Kapatılan anomalilerden kurtarılan TL'nin hesaplanması | 2 | Kübra, Ilgın | 🟡 Planlandı |
-| Sentetik demo verisi | 12 aylık, kaçak senaryolu kampüs veri seti | 1 | Ilgın | 🟡 Planlandı |
+| Anomali tespit motoru | Hareketli ortalama sapması + Z-Score ile çift ölçütlü analiz | 2 | Kübra | 🟢 Tamamlandı |
+| Bina kıyaslama puanı | Kategori içi yüzdelik sıralamaya dayalı 1–100 puan | 2 | Kübra | 🟢 Tamamlandı |
+| Anomali kapatma | Teknik sorumlunun müdahale notu girerek uyarıyı kapatması | 2 | Yağmur, Kardelen | 🟢 Tamamlandı |
+| Yönetici dashboard'u | KPI kartları, trend grafikleri, en verimsiz binalar | 2 | Kardelen, Yağmur | 🟢 Tamamlandı |
+| Tasarruf / ROI raporu | Kapatılan anomalilerden kurtarılan TL'nin hesaplanması | 2 | Kübra, Ilgın | 🟢 Tamamlandı |
+| Sentetik demo verisi | 12 aylık, kaçak senaryolu kampüs veri seti | 1 | Ilgın | 🟢 Tamamlandı |
 
 > **Durum göstergeleri:** 🟡 Planlandı · 🔵 Geliştiriliyor · 🟢 Tamamlandı · ⚪ Kapsam dışı
 
@@ -212,7 +215,7 @@ flowchart TB
     subgraph API["API Katmanı - app/routers/"]
         AUTH["Kimlik Doğrulama<br/>JWT"]
         RBAC["Yetki Kontrolü<br/>RBAC"]
-        ROUTERS["auth · buildings · invoices<br/>anomalies · dashboard"]
+        ROUTERS["auth · buildings · invoices<br/>anomalies · kpi"]
     end
 
     subgraph Servis["Servis Katmanı - app/services/"]
@@ -224,8 +227,8 @@ flowchart TB
     end
 
     subgraph Veri["Veri Katmanı"]
-        ORM["SQLAlchemy + pyodbc"]
-        DB[("MS SQL Server<br/>EnerjiIzDB")]
+        ORM["SQLAlchemy"]
+        DB[("SQLite (yerel)<br/>MS SQL Server (hedef)")]
     end
 
     WEB -- "HTTPS / JSON" --> AUTH
@@ -241,34 +244,36 @@ flowchart TB
     ORM --> DB
 ```
 
-> Frontend ve backend ayrı adreslerden sunulduğu için (ör. frontend `http://127.0.0.1:5500`, API `http://127.0.0.1:8000`) backend'de **CORS** ayarı yapılması gerekir (bkz. [24.5](#245-frontendin-çalıştırılması)).
+> Arayüz ve API aynı sunucudan (`http://127.0.0.1:8000`) yayınlanır. Arayüz ayrıca `5500` veya `3000` portundan da açılabilir; bu adresler için **CORS** izni tanımlıdır.
 
 ### 8.2. Proje Klasör Yapısı
 
 ```text
-enerji-iz/
-├── README.md                        # Ana proje dokümanı (bu dosya)
-├── AGENTS.md                        # Ekip ve yapay zekâ asistanları için ortak kodlama kuralları
-├── .github/
-│   └── copilot-instructions.md      # GitHub Copilot'un otomatik okuduğu kurallar
-├── skills/                          # Görev ve rol bazlı teknik sözleşme dosyaları
-│   ├── git-jira-workflow.md         # Branch, commit, Pull Request ve Jira akışı (tüm ekip)
-│   ├── db-sql-contract.md           # MS SQL 5 tablo şeması ve Excel sütun sözleşmesi
-│   ├── api-contract.md              # FastAPI endpoint adresleri ve JSON sözleşmesi
-│   ├── anomaly-benchmark.md         # Anomali eşikleri ve 1–100 puanlama matematiği
-│   └── frontend-mobile.md           # Mobil tasarım, kurumsal renk paleti ve API bağlantısı
-├── database/
-│   ├── schema.sql                   # MS SQL tablo oluşturma kodları (DDL)
-│   └── seed.xlsx                    # 12 aylık sentetik kampüs fatura veri seti
+├── README.md                 # Ana proje dokümanı (bu dosya)
+├── AGENTS.md                 # Ekip ve yapay zekâ asistanları için ortak kodlama kuralları
+├── requirements.txt          # Uygulama bağımlılıkları (testler için requirements-dev.txt)
+├── .env.example              # Ortam değişkenleri şablonu
+├── Baslat-Windows.bat       # Çift tıkla çalıştır (Windows); macOS için Baslat-Mac.command
+├── baslat.py                 # Başlatıcının kurulum ve açılış adımları
+├── enerji.db                 # Yerel SQLite veritabanı (20 bina, 12 aylık veri)
 ├── app/
-│   ├── main.py                      # FastAPI başlangıç noktası, CORS ve router kayıtları
-│   ├── routers/                     # API uçları (auth, buildings, invoices, anomalies, dashboard)
-│   ├── schemas/                     # Pydantic doğrulama modelleri
-│   └── services/                    # Anomali tespit ve benchmarking hesaplama motoru
-└── frontend/                        # Mobil uyumlu HTML, Tailwind CSS, JS ve Chart.js ekranları
+│   ├── main.py               # FastAPI başlangıç noktası; API'yi ve arayüzü yayınlar
+│   ├── core/                 # Ayarlar, güvenlik, yetki, hata mesajları, API dokümantasyonu
+│   ├── models/               # SQLAlchemy modelleri
+│   ├── schemas/              # Pydantic doğrulama modelleri
+│   ├── routers/              # API uçları (auth, users, buildings, meters, invoices, anomaly, kpi)
+│   └── services/             # Anomali, kıyaslama, fatura yükleme ve KPI hesapları
+├── frontend/                 # HTML ekranları
+│   ├── css/app.css           # Ortak tasarım
+│   └── js/                   # Ortak oturum, API ve menü kodu
+├── database/schema.sql       # MS SQL Server şeması
+├── data/seed.xlsx            # 12 aylık sentetik fatura veri seti
+├── sql/                      # Analitik SQL sorguları
+├── scripts/                  # Veritabanı kurulumu ve puan yenileme betikleri
+├── skills/                   # Görev bazlı teknik sözleşmeler
+├── docs/                     # Sunum, logolar ve Jira düzeltme listesi
+└── tests/                    # pytest testleri
 ```
-
-> Yukarıdaki yapı ekip tarafından **kesinleştirilmiştir.** Kodun çalışması için gereken yardımcı dosyalar (`requirements.txt`, `.gitignore`, `.env.example`, veritabanı bağlantı ayarı, SQLAlchemy modelleri, pytest testleri) bu ağacın içine yerleştirilecektir. Bunların tam konumu henüz belirlenmemiştir `[AÇIK KARAR]`; örneğin bağlantı ayarı `app/` altında tek bir dosyada, testler kök dizinde `tests/` klasöründe tutulabilir. Dosyalar geliştirme sürecinde oluşturulacaktır.
 
 ---
 
@@ -281,7 +286,7 @@ enerji-iz/
 3. **Doğrulama:** Her satır şema ve iş kuralı kontrollerinden geçer; hatalı satırlar raporlanır.
 4. **Eşleştirme:** Abone numarası ile fatura ilgili sayaca, dolayısıyla binaya bağlanır.
 5. **Anomali analizi:** Her yeni fatura aynı sayacın geçmiş dönemleriyle karşılaştırılır; gerekiyorsa `Anomalies` tablosunda `OPEN` durumunda kayıt açılır.
-6. **Müdahale:** `ENGINEER` anomaliyi inceler, sahada müdahale eder, notunu girerek kaydı `RESOLVED` durumuna getirir.
+6. **Müdahale:** `ENGINEER` anomaliyi inceler, sahada müdahale eder, notunu girerek kaydı `CLOSED` durumuna getirir.
 7. **Raporlama:** Kıyaslama puanları ve kurtarılan tutarlar `EXECUTIVE` dashboard'una yansır.
 
 ### 9.2. Fatura Veri Akış Diyagramı
@@ -387,7 +392,7 @@ sequenceDiagram
 | `deviation_percentage` | DECIMAL(7,2) | NOT NULL | Hareketli ortalamaya göre yüzde sapma (işaretli: + artış, − düşüş) |
 | `z_score` | DECIMAL(6,2) | NULL | Z-Score (standart sapma 0 ise NULL) |
 | `severity` | NVARCHAR(10) | CHECK | `WARNING`, `CRITICAL` |
-| `status` | NVARCHAR(10) | CHECK, DEFAULT `OPEN` | `OPEN`, `RESOLVED` |
+| `status` | NVARCHAR(10) | CHECK, DEFAULT `OPEN` | `OPEN`, `CLOSED` |
 | `resolution_note` | NVARCHAR(1000) | NULL | Müdahale notu (ör. "Zemin kat tesisat kaçağı onarıldı") |
 | `saved_amount_tl` | DECIMAL(14,2) | NULL | Hesaplanan tasarruf (bkz. [Bölüm 17](#17-roi-ve-kamu-tasarrufu-hesaplama-mekanizması)) |
 | `resolved_by` | INT | **FK** → `Users`, NULL | Uyarıyı kapatan teknik sorumlu |
@@ -563,7 +568,7 @@ $$
 | **Mükerrer fatura** | `UNIQUE (meter_id, billing_period)` kısıtıyla reddedilir |
 | **Negatif değer** | Doğrulama aşamasında reddedilir |
 | **Mevsimsellik** (özellikle doğalgaz) | İlk sürümde sınırlılık olarak kabul edilmiştir; kış başında doğalgaz faturaları yanlış alarm üretebilir. Geçen yılın aynı ayıyla karşılaştırma [gelecek özellik](#28-gelecekte-eklenebilecek-özellikler) olarak planlanmıştır |
-| **Kapatılmış kaçak dönemleri** | `RESOLVED` durumundaki anomali dönemleri, ortalamayı bozmaması için sonraki hesaplamalarda pencereden çıkarılır `[VARSAYIM]` |
+| **Kapatılmış kaçak dönemleri** | `CLOSED` durumundaki anomali dönemleri, ortalamayı bozmaması için sonraki hesaplamalarda pencereden çıkarılır `[VARSAYIM]` |
 
 ### 11.6. Anomali Tespit İş Akışı
 
@@ -856,31 +861,36 @@ def require_role(*roles: str):
 
 ## 15. Ekranlar ve Dashboard Özellikleri
 
-| Ekran | Dosya `[VARSAYIM]` | Rol | İçerik |
-|-------|--------------------|-----|--------|
-| Giriş | `frontend/login.html` | Herkes | E-posta/parola, role göre yönlendirme |
-| Excel yükleme | `frontend/upload.html` | ADMIN | Dosya seçimi, şablon indirme, yükleme raporu (başarılı/hatalı satırlar) |
-| Manuel fatura | `frontend/invoice-form.html` | ADMIN | Sayaç seçimi, dönem, tüketim, tutar; anlık doğrulama |
-| Bina ve sayaçlar | `frontend/buildings.html` | ADMIN | Liste, ekleme/düzenleme formları |
-| Anomali uyarıları | `frontend/anomalies.html` | ENGINEER | Kritik → Dikkat sıralı liste, detay grafiği, müdahale notu ile kapatma |
-| Yönetim paneli | `frontend/dashboard.html` | EXECUTIVE, ADMIN | KPI kartları ve grafikler |
+| Ekran | Dosya | Rol | İçerik |
+|-------|-------|-----|--------|
+| Giriş | `frontend/index.html` | Herkes | E-posta ve parola ile giriş, role göre yönlendirme |
+| Genel bakış | `frontend/dashboard.html` | Tümü | Göstergeler ve grafikler; üst bölüm role göre değişir |
+| Yönetici raporu | `frontend/report.html` | Tümü | Yazdırılabilir A4 özet, PDF olarak kaydedilir |
+| Anomaliler | `frontend/anomaly-list.html` | Tümü (kapatma: ENGINEER) | Filtreli uyarı listesi, tüketim geçmişi grafiği, müdahale notu ile kapatma |
+| Binalar ve sayaçlar | `frontend/buildings.html` | Tümü (düzenleme: ADMIN) | Bina ve sayaç listesi, ekleme ve düzenleme formları |
+| Faturalar | `frontend/invoices.html` | ADMIN, ENGINEER | Bina, kaynak ve döneme göre fatura listesi |
+| Toplu fatura yükleme | `frontend/upload.html` | ADMIN | Dosya seçimi, şablon indirme, satır bazlı yükleme raporu |
+| Fatura girişi | `frontend/manual-entry.html` | ADMIN | Tekil fatura formu, kaydetmeden önce anomali ön kontrolü |
+| Kullanıcılar | `frontend/users.html` | ADMIN | Kullanıcı listesi ve ekleme |
 
-### 15.1. Yönetim Paneli Bileşenleri
+### 15.1. Genel Bakış Bileşenleri
 
-| Bileşen | İçerik | Grafik Türü |
-|---------|--------|-------------|
-| KPI kartları | Son 12 ay toplam gider (TL), açık kritik uyarı sayısı, kurtarılan toplam TL, ortalama verimlilik puanı | Sayısal kart |
-| Gider trendi | Kaynak bazında aylık tutar (TL) | Çizgi grafik |
-| Tüketim trendi | Kaynak bazında aylık tüketim — **her kaynak kendi biriminde, ayrı grafikte** | Çizgi grafik |
-| En verimsiz 5 bina | Kategori içi en düşük puanlı binalar | Yatay çubuk |
-| Kategori karşılaştırması | Kategori bazında ortalama m² yoğunluğu | Çubuk grafik |
+| Bileşen | İçerik | Gösterim |
+|---------|--------|----------|
+| Role özel bölüm | ADMIN: eksik faturalar · ENGINEER: bekleyen uyarılar · EXECUTIVE: en düşük puanlı 5 bina | Kart |
+| Göstergeler | Toplam gider, birim alan gideri (TL/m²), açık uyarı sayısı, sağlanan tasarruf | Sayısal kart |
+| Aylık gider / tüketim | Tüm kaynaklarda TL; tek kaynak seçilince o kaynağın tüketimi **kendi biriminde** | Sütun grafik |
+| Kaynak dağılımı | Giderin elektrik, doğalgaz ve suya dağılımı | Oran çubuğu |
+| Bina verimlilik puanları | 1–100 puan ve kategori içi sıra | Tablo |
+| Akıllı özet | Dönemin giderini, uyarılarını ve en büyük tasarruf fırsatını hazır kurallarla yazan cümleler | Metin |
+| Tasarruf simülasyonu | Düşük puanlı binalar kategori ortalamasına yaklaşırsa oluşacak yıllık tahmini tasarruf | Kaydırma çubuğu |
+| Aylık sapma | Her binanın kendi ortalamasından farkı (EXECUTIVE görmez) | Isı haritası |
 
-### 15.2. Teknik Kontrol Ekranı (Mobil Öncelikli)
+### 15.2. Teknik Kontrol Ekranı
 
-- Seviyeye göre renklendirilmiş kartlar (🔴 Kritik, 🟡 Dikkat).
-- Detayda: bina, sayaç, dönem, yüzde sapma, Z-Score ve son 12 dönemin tüketim grafiği.
-- "Kapat" düğmesi → müdahale notu zorunlu → `RESOLVED`.
-- Tasarım kuralları (renk paleti, dokunma alanı boyutları, kırılım noktaları) `skills/frontend-mobile.md` dosyasında tutulur.
+- Seviyeler renk ve metinle birlikte gösterilir (Kritik, Dikkat).
+- Detayda bina, sayaç, dönem, yüzde sapma, Z-Score ve son 12 dönemin tüketim grafiği bulunur.
+- Uyarı, müdahale notu girilerek kapatılır ve durumu `CLOSED` olur.
 
 ---
 
@@ -888,20 +898,20 @@ def require_role(*roles: str):
 
 ### 16.1. Excel Sütun Sözleşmesi
 
-Dağıtım şirketlerinin döküm biçimleri farklı olduğundan sistem **standart bir şablon** tanımlar. Sözleşmenin kesin hâli `skills/db-sql-contract.md` dosyasında tutulur `[VARSAYIM]`:
+Dosyanın ilk satırında aşağıdaki başlıklar bulunur. Türkçe başlıklar da kabul edilir.
 
-| Excel Sütunu | Zorunlu | Örnek | Veritabanı Karşılığı |
-|--------------|:-------:|-------|----------------------|
-| `abone_no` | ✅ | `0400123456` | `Meters.subscriber_no` (eşleştirme anahtarı) |
-| `kaynak_turu` | ✅ | `ELECTRICITY` | `Meters.resource_type` |
-| `donem` | ✅ | `2026-11` | `Invoices.billing_period` |
-| `tuketim` | ✅ | `12450,5` | `Invoices.consumption_amount` |
-| `tutar_tl` | ✅ | `48230,75` | `Invoices.total_cost_tl` |
+| Sütun | Türkçe karşılığı | Zorunlu | Örnek | Veritabanı Karşılığı |
+|-------|------------------|:-------:|-------|----------------------|
+| `subscriber_no` | `abone_no` | ✅ | `ELK-101` | `Meters.subscriber_no` (eşleştirme anahtarı) |
+| `resource_type` | `kaynak_turu` | ✅ | `ELECTRICITY` | `Meters.resource_type` |
+| `billing_period` | `donem` | ✅ | `2026-11` | `Invoices.billing_period` |
+| `consumption_amount` | `tuketim` | ✅ | `12450,5` | `Invoices.consumption_amount` |
+| `total_cost_tl` | `tutar_tl` | ✅ | `48230,75` | `Invoices.total_cost_tl` |
 
 ```csv
-abone_no;kaynak_turu;donem;tuketim;tutar_tl
-0400123456;ELECTRICITY;2026-11;12450,5;48230,75
-0880112233;WATER;2026-11;315;9450,00
+subscriber_no;resource_type;billing_period;consumption_amount;total_cost_tl
+ELK-101;ELECTRICITY;2026-12;12450,5;48230,75
+SU-101;WATER;2026-12;315;9450,00
 ```
 
 > Örnek değerler kurgusaldır.
@@ -910,7 +920,7 @@ abone_no;kaynak_turu;donem;tuketim;tutar_tl
 
 | Aşama | Kontrol | Hata Durumunda |
 |-------|---------|----------------|
-| **Dosya** | Uzantı (`.csv`, `.xlsx`, `.xls`), boyut sınırı (ör. 5 MB `[VARSAYIM]`), boş dosya | Dosya tümüyle reddedilir |
+| **Dosya** | Uzantı (`.csv`, `.xlsx`), 5 MB boyut sınırı, boş dosya | Dosya tümüyle reddedilir |
 | **Şema** | Zorunlu sütunların varlığı | Dosya tümüyle reddedilir |
 | **Tip** | Sayısal alanlar, `YYYY-MM` biçimi, Türkçe ondalık ayırıcı (`,`) dönüşümü | Satır reddedilir |
 | **Aralık** | Tüketim ve tutar ≥ 0, dönem gelecekte olamaz | Satır reddedilir |
@@ -946,7 +956,7 @@ flowchart LR
 
 ### 17.1. Anomali Bazlı Tasarruf (`Anomalies.saved_amount_tl`)
 
-Bir anomali `RESOLVED` durumuna getirildiğinde tasarruf, **anomali dönemindeki fazla tüketimin**, sorun erken fark edilmeseydi süreceği varsayılan ay sayısı kadar devam etmesinin önlenmesi olarak hesaplanır:
+Bir anomali `CLOSED` durumuna getirildiğinde tasarruf, **anomali dönemindeki fazla tüketimin**, sorun erken fark edilmeseydi süreceği varsayılan ay sayısı kadar devam etmesinin önlenmesi olarak hesaplanır:
 
 $$
 \Delta X = X_{\text{anomali}} - \mu
@@ -959,15 +969,6 @@ $$
 - $X_{\text{anomali}}$: Uyarıyı tetikleyen dönemin tüketimi,
 - $\mu$: Anomali öncesi hareketli ortalama (normal tüketim düzeyi),
 - $\overline{P}$: Anomali faturasının birim fiyatı ($\text{total\_cost\_tl} / \text{consumption\_amount}$),
-<<<<<<< HEAD
-- $M$: Önlenen ay sayısı. Proje senaryosundaki "3 ay yerine 1 ayda fark edilme" varsayımıyla tutarlı olarak **varsayılan $M = 2$** `[VARSAYIM]`.
-
-Yalnızca artış yönlü ($\Delta X > 0$) anomaliler için tasarruf hesaplanır.
-
-> **Doğrulama ilkesi:** Müdahaleden sonraki ilk fatura girildiğinde, tüketimin gerçekten normal düzeye döndüğü kontrol edilir. Dönmediyse tasarruf "doğrulanmadı" olarak işaretlenmelidir `[VARSAYIM]`.
-
-### 17.2. Yatırım Getirisi (ROI)
-=======
 - $M$: Önlenen ay sayısı. Proje senaryosundaki "3 ay yerine 1 ayda fark edilme" varsayımıyla tutarlı olarak **$M = 2$ ay** esas alınır.
 
 Yalnızca artış yönlü ($\Delta X > 0$) anomaliler için tasarruf hesaplanır. Müdahaleden sonraki ilk fatura girildiğinde tüketimin normal düzeye dönüp dönmediği kontrol edilir.
@@ -975,40 +976,10 @@ Yalnızca artış yönlü ($\Delta X > 0$) anomaliler için tasarruf hesaplanır
 ---
 
 ### 17.2. Yatırım Getirisi (ROI) ve Geri Ödeme Süresi Formülü
->>>>>>> 30eb0d17d2b1b6ddb8395bffb6feb50fcf25c5d8
 
 $$
 ROI = \frac{\sum T_{TL} - C}{C} \times 100
 \qquad
-<<<<<<< HEAD
-\text{Geri ödeme süresi (ay)} = \frac{C}{\text{Aylık ortalama tasarruf}}
-$$
-
-$C$: Sistemin kurulum, işletme ve müdahale maliyetlerinin toplamı.
-
-### 17.3. Geliştirme ve Kurulum Maliyeti
-
-| Kalem | Değer | Açıklama |
-|-------|-------|----------|
-| Donanım / sensör yatırımı | **0 TL** | Mevcut fatura dökümleri kullanılır |
-| Yazılım geliştirme eforu | ~140 adam-saat | 4 kişi × 7 gün × günlük ortalama 5 saat |
-| Lisans | Ek gider öngörülmüyor | Açık kaynak Python ekosistemi; kurumun mevcut MS SQL Server lisansı varsayılmıştır `[VARSAYIM]` |
-
-### 17.4. Örnek Senaryo `[VARSAYIM — doğrulanmamış tahmin]`
-
-> [!NOTE]
-> Aşağıdaki rakamlar **gerçekleşmiş sonuç değil**, sistemin değer önerisini göstermek için oluşturulmuş bir **senaryo hesabıdır.** Gerçek değerler kurumun bina portföyüne, tarifelere ve müdahale kapasitesine göre değişir ve pilot uygulama ile doğrulanmalıdır.
-
-**Varsayımlar:** 20 hizmet binası olan orta ölçekli bir devlet üniversitesi kampüsü veya ilçe belediyesi; yıllık toplam elektrik, su ve doğalgaz gideri **18.000.000 TL.**
-
-| Kazanç Kalemi | Varsayım | Senaryo Değeri |
-|---------------|----------|----------------|
-| **Kaçakların erken tespiti** | Yılda 2 binada oluşan kaçak/arızanın 3 ay yerine 1 ayda fark edilmesi | 250.000 – 400.000 TL / yıl |
-| **Kıyaslama ile verimlilik** | En düşük puanlı %20'lik bina grubunda operasyonel iyileştirme; toplam giderde %8–12 azalma | 1.440.000 – 2.160.000 TL / yıl |
-| **İş gücü ve denetim** | Manuel fatura kontrol süresinde azalma; denetimlerde anında dijital rapor | Parasal olarak ölçülmemiştir (hedef: kontrol süresinde %80 azalma) |
-
-> İlk dokümanda %8–12 aralığı için yalnızca alt sınıra karşılık gelen ~1.440.000 TL verilmişti; burada aralığın tamamı ($18.000.000 \times 0{,}08$ ile $18.000.000 \times 0{,}12$) gösterilmiştir. Toplam giderin bu oranda azalmasının yalnızca en verimsiz %20'lik grupta yapılacak iyileştirmeyle sağlanıp sağlanamayacağı pilot veriyle sınanmalıdır.
-=======
 \text{Geri Ödeme Süresi (Ay)} = \frac{C}{\text{Aylık Ortalama Tasarruf}}
 $$
 
@@ -1031,6 +1002,8 @@ $$
 
 ### 17.4. Kesinleştirilmiş Maliyet–Kazanç (ROI) Analiz Tablosu
 
+> Depodaki güncel demo veritabanı 20 bina ve 675 fatura içerir (toplam gider 14,37 milyon TL). Aşağıdaki hesaplar 5 binalık ilk pilot set ve 18 milyon TL'lik senaryo üzerinden yapılmıştır.
+
 Aşağıdaki tabloda hem **`EnerjiIzDB` Kampüs Pilot Veri Seti** (5 İİBF binası, 13.700 m² toplam kapalı alan, 180 fatura kaydı, **7.416.279,33 TL** toplam enerji gideri) hem de **20 Binalık Ölçeklenmiş Kamu Kampüsü Senaryosu** (**18.000.000 TL** yıllık enerji gideri) için kesinleştirilmiş maliyet–kazanç hesapları yer almaktadır:
 
 | Değerlendirme Kriteri | Mevcut Durum (Manuel Süreç) | Enerjiİz Uygulaması Sonrası | Pilot Kampüs (5 Bina / 7,42M TL) | Ölçekli Kampüs (20 Bina / 18M TL) |
@@ -1042,7 +1015,6 @@ Aşağıdaki tabloda hem **`EnerjiIzDB` Kampüs Pilot Veri Seti** (5 İİBF bina
 | **Toplam Yıllık Brüt Kazanç** | Kayıp ve israf ölçülemiyor | Erken müdahale + operasyonel verimlilik toplamı | **703.300 – 1.069.950 TL / yıl** | **1.690.000 – 2.560.000 TL / yıl** |
 | **Net ROI (1. Yıl)** | — | $C = 70.000\text{ TL}$ iç kaynak efor maliyetine göre getiri oranı | **%905 – %1.428** | **%2.314 – %3.557** |
 | **Geri Ödeme Süresi** | — | Aylık ortalama tasarrufla yatırımın kendini amorti etme süresi | **~1,1 – 1,2 Ay** | **~0,3 – 0,5 Ay (< 2 Hafta)** |
->>>>>>> 30eb0d17d2b1b6ddb8395bffb6feb50fcf25c5d8
 
 ---
 
@@ -1099,7 +1071,7 @@ Aşağıdaki tabloda hem **`EnerjiIzDB` Kampüs Pilot Veri Seti** (5 İİBF bina
 | Mükerrer satır | Herhangi bir sayaç | Yükleme raporunda "mükerrer" |
 | Hatalı abone no | Tanımsız numara | Yükleme raporunda "eşleşmeyen sayaç" |
 
-### 19.2. Final Sunumu Demo Akışı (8 Aralık)
+### 19.2. Final Sunumu Demo Akışı
 
 | Adım | Rol | Eylem | Beklenen Sonuç |
 |------|-----|-------|----------------|
@@ -1107,8 +1079,14 @@ Aşağıdaki tabloda hem **`EnerjiIzDB` Kampüs Pilot Veri Seti** (5 İİBF bina
 | 2 | `ADMIN` | `demo_aralik.xlsx` dosyasını hocanın önünde yükler | Yükleme raporu: mükerrer ve eşleşmeyen satırlar listelenir |
 | 3 | Sistem | Anomali analizi | Kütüphane suyu 🔴, Yemekhane elektriği 🟡, arızalı sayaç 🔴 |
 | 4 | `ENGINEER` | Telefondan kritik uyarıyı açar | Sapma %, Z-Score ve 12 aylık grafik görünür |
-| 5 | `ENGINEER` | "Zemin kat tesisat kaçağı onarıldı" notuyla kapatır | Durum `RESOLVED`, `saved_amount_tl` hesaplanır |
+| 5 | `ENGINEER` | "Zemin kat tesisat kaçağı onarıldı" notuyla kapatır | Durum `CLOSED`, `saved_amount_tl` hesaplanır |
 | 6 | `EXECUTIVE` | Dashboard'u yeniler | Kurtarılan bütçe KPI kartında artmış olarak görünür |
+
+Demo dosyası `data/demo_aralik.xlsx` depodadır. Provadan sonra Aralık verisini geri almak için (Aralık 2026 faturalarının **tamamını** siler):
+
+```bash
+python -m scripts.demo_december reset
+```
 
 > Canlı demo aksarsa diye akışın ekran kaydı da hazırlanmalıdır.
 
@@ -1176,36 +1154,38 @@ gantt
 
 ### 21.4. Jira Görev Listesi
 
-| Anahtar | Tür | Başlık | Sorumlu | Tarih |
-|---------|-----|--------|---------|-------|
-| EIZ-001 | Task | Jira panosu ve Sprint 1 kurulumu | Kübra | 1 Ara |
-| EIZ-002 | Task | GitHub repo, dal koruma kuralları, README / AGENTS.md / skills/ | Kübra | 1 Ara |
-| EIZ-003 | Task | GitHub MCP bağlantısının ekipte kurulması | Kübra | 1 Ara |
-| EIZ-004 | Task | MS SQL Server kurulumu ve `EnerjiIzDB` oluşturulması | Ilgın | 1 Ara |
-| EIZ-005 | Story | FastAPI proje iskeleti ve `/docs` | Yağmur | 1 Ara |
-| EIZ-006 | Task | Ekran taslakları (wireframe) | Kardelen | 1 Ara |
-| EIZ-007 | Story | `schema.sql`: 5 tablo, PK/FK/UNIQUE/CHECK kısıtları | Kübra | 2 Ara |
-| EIZ-008 | Story | FastAPI–MS SQL bağlantısı | Yağmur | 2 Ara |
-| EIZ-009 | Story | JWT giriş ve 3 rol için RBAC | Yağmur | 2 Ara |
-| EIZ-010 | Story | Mobil giriş ekranı | Kardelen | 2 Ara |
-| EIZ-011 | Story | Bina ve sayaç CRUD uç noktaları | Yağmur | 3 Ara |
-| EIZ-012 | Story | Toplu Excel/CSV yükleme, doğrulama ve sayaç eşleştirme | Yağmur | 3 Ara |
-| EIZ-013 | Task | 12 aylık sentetik veri ve demo dosyası | Ilgın | 3 Ara |
-| EIZ-014 | Story | Mobil Excel yükleme ekranı | Kardelen | 3 Ara |
-| EIZ-015 | Story | Manuel fatura API'si ve formu | Yağmur, Kardelen | 4 Ara |
-| EIZ-016 | Task | Sprint 1 Swagger testleri ve `v0.1.0` etiketi | Ilgın, Kübra | 4 Ara |
-| EIZ-017 | Story | Anomali tespit motoru (hareketli ortalama + Z-Score) | Kübra | 5 Ara |
-| EIZ-018 | Story | Kategori bazlı 1–100 kıyaslama puanı | Kübra | 5 Ara |
-| EIZ-019 | Story | Anomali kapatma ve tasarruf hesabı API'si | Yağmur | 5 Ara |
-| EIZ-020 | Story | Yönetim KPI API'si ve SQL rapor sorguları | Yağmur, Ilgın | 5 Ara |
-| EIZ-021 | Story | Mobil anomali uyarı ekranı | Kardelen | 5 Ara |
-| EIZ-022 | Story | Algoritmanın yükleme akışına bağlanması | Kübra | 6 Ara |
-| EIZ-023 | Story | Chart.js yönetim paneli | Kardelen | 6 Ara |
-| EIZ-024 | Task | CORS ve ön–arka uç entegrasyonu | Yağmur | 6 Ara |
-| EIZ-025 | Task | 3 rolle uçtan uca test ve Bug kayıtları | Ilgın | 6 Ara |
-| EIZ-026 | Task | Hata düzeltmeleri ve mobil son kontroller | Tüm ekip | 7 Ara |
-| EIZ-027 | Task | `v1.0.0` Release ve Sprint 2 kapanışı | Kübra | 7 Ara |
-| EIZ-028 | Task | ROI tablosu, sunum ve demo provası | Ilgın | 7 Ara |
+> `EIZ-xxx` bu belgedeki görev numarası, **Jira** sütunu ise panodaki (`EN`) karşılığıdır. Bazı Jira kartları birden çok görevi kapsar.
+
+| Anahtar | Jira | Tür | Başlık | Sorumlu | Tarih | Durum |
+|---------|------|-----|--------|---------|-------|:-----:|
+| EIZ-001 | EN-18 | Task | Jira panosu ve Sprint 1 kurulumu | Kübra | 1 Ara | 🟢 Tamamlandı |
+| EIZ-002 | EN-18 | Task | GitHub repo, dal koruma kuralları, README / AGENTS.md / skills/ | Kübra | 1 Ara | 🟢 Tamamlandı |
+| EIZ-003 | EN-18 | Task | GitHub MCP bağlantısının ekipte kurulması | Kübra | 1 Ara | 🟢 Tamamlandı |
+| EIZ-004 | EN-26 | Task | MS SQL Server kurulumu ve `EnerjiIzDB` oluşturulması | Ilgın | 1 Ara | 🟢 Tamamlandı |
+| EIZ-005 | EN-22 | Story | FastAPI proje iskeleti ve `/docs` | Yağmur | 1 Ara | 🟢 Tamamlandı |
+| EIZ-006 | EN-30 | Task | Ekran taslakları (wireframe) | Kardelen | 1 Ara | 🟢 Tamamlandı |
+| EIZ-007 | EN-19 | Story | `schema.sql`: 5 tablo, PK/FK/UNIQUE/CHECK kısıtları | Kübra | 2 Ara | 🟢 Tamamlandı |
+| EIZ-008 | EN-23 | Story | FastAPI–MS SQL bağlantısı | Yağmur | 2 Ara | 🟢 Tamamlandı |
+| EIZ-009 | EN-23 | Story | JWT giriş ve 3 rol için RBAC | Yağmur | 2 Ara | 🟢 Tamamlandı |
+| EIZ-010 | EN-31 | Story | Mobil giriş ekranı | Kardelen | 2 Ara | 🟢 Tamamlandı |
+| EIZ-011 | EN-24 | Story | Bina ve sayaç CRUD uç noktaları | Yağmur | 3 Ara | 🟢 Tamamlandı |
+| EIZ-012 | EN-24 | Story | Toplu Excel/CSV yükleme, doğrulama ve sayaç eşleştirme | Yağmur | 3 Ara | 🟢 Tamamlandı |
+| EIZ-013 | EN-28 | Task | 12 aylık sentetik veri ve demo dosyası | Ilgın | 3 Ara | 🟢 Tamamlandı |
+| EIZ-014 | EN-32 | Story | Mobil Excel yükleme ekranı | Kardelen | 3 Ara | 🟢 Tamamlandı |
+| EIZ-015 | EN-25, EN-33 | Story | Manuel fatura API'si ve formu | Yağmur, Kardelen | 4 Ara | 🟢 Tamamlandı |
+| EIZ-016 | EN-29, EN-21 | Task | Sprint 1 Swagger testleri ve `v0.1.0` etiketi | Ilgın, Kübra | 4 Ara | 🟢 Tamamlandı |
+| EIZ-017 | EN-34 | Story | Anomali tespit motoru (hareketli ortalama + Z-Score) | Kübra | 5 Ara | 🟢 Tamamlandı |
+| EIZ-018 | EN-34 | Story | Kategori bazlı 1–100 kıyaslama puanı | Kübra | 5 Ara | 🟢 Tamamlandı |
+| EIZ-019 | EN-37 | Story | Anomali kapatma ve tasarruf hesabı API'si | Yağmur | 5 Ara | 🟢 Tamamlandı |
+| EIZ-020 | EN-37, EN-40 | Story | Yönetim KPI API'si ve SQL rapor sorguları | Yağmur, Ilgın | 5 Ara | 🟢 Tamamlandı |
+| EIZ-021 | EN-43 | Story | Mobil anomali uyarı ekranı | Kardelen | 5 Ara | 🟢 Tamamlandı |
+| EIZ-022 | EN-35 | Story | Algoritmanın yükleme akışına bağlanması | Kübra | 6 Ara | 🟢 Tamamlandı |
+| EIZ-023 | EN-44 | Story | Chart.js yönetim paneli | Kardelen | 6 Ara | 🟢 Tamamlandı |
+| EIZ-024 | EN-38 | Task | CORS ve ön–arka uç entegrasyonu | Yağmur | 6 Ara | 🟢 Tamamlandı |
+| EIZ-025 | EN-41 | Task | 3 rolle uçtan uca test ve Bug kayıtları | Ilgın | 6 Ara | 🟢 Tamamlandı |
+| EIZ-026 | EN-39, EN-45 | Task | Hata düzeltmeleri ve mobil son kontroller | Tüm ekip | 7 Ara | 🟢 Tamamlandı |
+| EIZ-027 | EN-36 | Task | `v1.0.0` Release ve Sprint 2 kapanışı | Kübra | 7 Ara | 🟢 Tamamlandı |
+| EIZ-028 | EN-42 | Task | ROI tablosu, sunum ve demo provası | Ilgın | 7 Ara | 🟢 Tamamlandı |
 
 ### 21.5. Tamamlanma Tanımı (Definition of Done)
 
@@ -1292,6 +1272,7 @@ Türler: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `style`.
 |-------|-------|--------|
 | `v0.1.0` | 4 Aralık | Sprint 1: giriş, RBAC, bina/sayaç, Excel yükleme, manuel form |
 | `v1.0.0` | 7 Aralık | Sprint 2: anomali, kıyaslama, kapatma, dashboard, tasarruf |
+| `v1.1.0` | 15 Aralık (hazırlanıyor) | Yenilenen arayüz, `/api/v1` adres yapısı, yetki ve hata düzeltmeleri |
 
 ```bash
 git checkout main
@@ -1313,7 +1294,7 @@ MCP, yapay zekâ asistanlarının dış sistemlere standart bir protokolle bağl
 
 | Bağlantı | Amaç | Durum |
 |----------|------|-------|
-| **GitHub MCP Server** (uzak sunucu) | Issue/PR listeleme, dal açma, PR özetleme ve inceleme | Planlandı |
+| **GitHub MCP Server** (uzak sunucu) | Issue/PR listeleme, dal açma, PR özetleme ve inceleme | Tamamlandı |
 | Atlassian (Jira) MCP | Jira görevlerini asistan üzerinden okuma/güncelleme | Opsiyonel `[VARSAYIM]` |
 
 **GitHub MCP kurulumu (VS Code + Copilot):** proje kökünde `.vscode/mcp.json`:
@@ -1371,148 +1352,124 @@ Kök dizindeki `AGENTS.md`, dört ekip üyesinin ve kullanılan tüm yapay zekâ
 
 ## 24. Kurulum ve Çalıştırma Talimatları
 
-> [!NOTE]
-> Proje geliştirme aşamasındadır. Aşağıdaki adımlar **hedeflenen** kurulum sürecini tanımlar ve kod tabanı oluştukça güncellenmelidir. Depo adresi yer tutucudur.
-
 ### 24.1. Ön Gereksinimler
 
 | Bileşen | Sürüm / Not |
 |---------|-------------|
 | Python | 3.11 veya üzeri |
-| Microsoft SQL Server | 2019+ Developer veya Express sürümü (ücretsiz); macOS'ta Docker ile |
-| SSMS veya Azure Data Studio | Veritabanını görsel yönetmek için |
-| ODBC Sürücüsü | Microsoft ODBC Driver 17 veya 18 for SQL Server |
 | Git | Güncel sürüm |
-| VS Code | Önerilen editör (Live Server eklentisi frontend için kullanışlıdır) |
 
-### 24.2. Backend Kurulumu
+Yerel çalışma için ayrıca veritabanı kurulumu gerekmez: `.env` içinde `DATABASE_URL` yoksa depodaki `enerji.db` kullanılır.
+
+### Tek tıkla çalıştırma (sunum ve demo için)
+
+1. GitHub'da **Code > Download ZIP** ile projeyi indirin ve ZIP'i klasöre çıkarın.
+2. Windows'ta `Baslat-Windows.bat`, macOS'ta `Baslat-Mac.command` dosyasına çift tıklayın.
+3. İlk açılışta gerekli paketler kurulur, ardından uygulama tarayıcıda kendiliğinden açılır.
+
+Bilgisayarda Python 3.11 veya üzeri yoksa başlatıcı indirme sayfasını açar. İlk kurulumda internet gerekir, sonraki açılışlarda gerekmez. Dosya bu bilgisayardaki `.env` ayarını ve gizli anahtarı kendisi oluşturur. macOS dosyayı engellerse **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç** seçeneğini kullanın.
+
+### 24.2. Kurulum
 
 ```bash
-# 1. Depoyu klonlayın (adres yer tutucudur)
-git clone https://github.com/<ekip-adi>/enerji-iz.git
-cd enerji-iz
-git checkout develop
+git clone https://github.com/sevenkubra/jira-project-enerjiiz.git
+cd jira-project-enerjiiz
 
-# 2. Sanal ortam oluşturun ve etkinleştirin
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
-
-# 3. Bağımlılıkları yükleyin
 pip install -r requirements.txt
+
+cp .env.example .env              # Windows: copy .env.example .env
 ```
 
-Planlanan `requirements.txt` içeriği `[VARSAYIM]`:
-
-```text
-fastapi
-uvicorn[standard]
-sqlalchemy>=2.0
-pyodbc
-pydantic>=2
-pydantic-settings
-pyjwt
-bcrypt
-python-multipart
-pandas
-numpy
-openpyxl
-xlrd
-pytest
-httpx
-```
-
-### 24.3. Veritabanı
-
-1. SSMS'te veritabanını oluşturun: `CREATE DATABASE EnerjiIzDB;`
-2. `database/schema.sql` dosyasını `EnerjiIzDB` üzerinde çalıştırın.
-3. (İsteğe bağlı) Demo verisini yükleyin: binalar ve sayaçlar tanımlandıktan sonra `seed.xlsx`, uygulamanın Excel yükleme ekranından yüklenir.
-
-### 24.4. Ortam Değişkenleri (`.env`)
-
-```dotenv
-DATABASE_URL=mssql+pyodbc://<kullanici>:<sifre>@localhost:1433/EnerjiIzDB?driver=ODBC+Driver+17+for+SQL+Server
-# ODBC Driver 18 kullanılıyorsa sürücü adını değiştirip sonuna &TrustServerCertificate=yes ekleyin (yerel geliştirme)
-SECRET_KEY=<uzun-ve-rastgele-bir-anahtar>
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-FRONTEND_ORIGIN=http://127.0.0.1:5500
-```
-
-> `.env` gizli bilgi içerir ve **asla depoya eklenmez.** Depoda yalnızca değerleri boş bırakılmış `.env.example` bulunur.
+`.env` dosyasında `SECRET_KEY` değerini kendi ürettiğiniz anahtarla değiştirin:
 
 ```bash
-# Sunucuyu başlatın
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+> `.env` gizli bilgi içerir ve **asla depoya eklenmez.** Giriş ekranında demo hesaplarının görünmesi için `DEMO_MODE=true` satırı eklenebilir.
+
+### 24.3. Çalıştırma
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
+| Adres | İçerik |
+|-------|--------|
+| `http://127.0.0.1:8000` | Uygulama |
+| `http://127.0.0.1:8000/docs` | API dokümantasyonu (Swagger) |
+| `http://127.0.0.1:8000/redoc` | API dokümantasyonu (ReDoc) |
 
-### 24.5. Frontend'in Çalıştırılması
-
-Frontend derleme gerektirmez. `frontend/` klasörü VS Code **Live Server** eklentisiyle veya şu komutla sunulabilir:
+### 24.4. Testler
 
 ```bash
-cd frontend
-python -m http.server 5500
-# http://127.0.0.1:5500/login.html
+pip install -r requirements-dev.txt
+pytest
 ```
 
-Backend'de CORS ayarı (`app/main.py`):
+### 24.5. MS SQL Server
 
-```python
-from fastapi.middleware.cors import CORSMiddleware
+Uygulama bağlantı adresini `.env` içindeki `DATABASE_URL` değerinden okur (`app/database.py`):
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[settings.FRONTEND_ORIGIN],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-```
+| `DATABASE_URL` | Kullanılan veritabanı |
+|----------------|-----------------------|
+| Yok / boş | Proje kökündeki SQLite dosyası `enerji.db` (demo verisi hazır) |
+| `mssql+pyodbc://...` | MS SQL Server |
+| Adres var ama bağlanılamıyor | Konsola uyarı yazılır, `enerji.db` ile devam edilir |
+
+MS SQL Server'a geçmek için:
+
+1. SQL Server ve **ODBC Driver 18 for SQL Server** kurulu olmalıdır (macOS'ta ayrıca `brew install unixodbc`).
+2. Boş bir `EnerjiIz` veritabanı oluşturun.
+3. `.env.example` içindeki `mssql+pyodbc` satırlarından birini `.env` dosyasına kopyalayıp başındaki `#` işaretini kaldırın.
+4. Uygulama ilk açılışta tabloları SQLAlchemy modellerinden kendisi oluşturur; ilk ADMIN için `python -m scripts.init_db` çalıştırın.
+
+`database/schema.sql` tasarım belgesi niteliğindedir; `Anomalies` tablosunun bazı kolon adları modellerden farklıdır `[AÇIK KARAR]`. Bu yüzden MS SQL'de tabloları `schema.sql` ile değil, uygulamanın kendisinin oluşturması önerilir.
 
 ### 24.6. Sık Karşılaşılan Sorunlar
 
 | Sorun | Çözüm |
 |-------|-------|
-| `Data source name not found` | ODBC sürücüsü kurulu değil veya bağlantı adresindeki sürücü adı yanlış |
-| SSL / sertifika hatası | Driver 18 ile `TrustServerCertificate=yes` ekleyin |
-| Türkçe karakterler `?` görünüyor | Kolon türünü `NVARCHAR`, SQLAlchemy'de `Unicode` yapın |
-| Abone numarasının başındaki 0 kayboldu | Pandas'ta `dtype={"abone_no": str}` kullanın |
-| Tarayıcıda CORS hatası | `FRONTEND_ORIGIN` değerinin frontend adresiyle birebir aynı olduğunu kontrol edin |
-| `401 Unauthorized` | Belirteç süresi dolmuş; yeniden giriş yapın |
+| Sayfa açılmıyor | Sunucunun çalıştığını kontrol edin, `http://127.0.0.1:8000/health` adresini açın |
+| `address already in use` | 8000 portunda eski bir sunucu çalışıyor; önce onu kapatın |
+| `SECRET_KEY` alanı eksik hatası | `.env` dosyası oluşturulmamış veya proje kökünde değil |
+| Abone numarasının başındaki 0 kayboldu | Excel'de sütunu metin olarak biçimlendirin |
+| Oturum süresi doldu uyarısı | Yeniden giriş yapın; süre `ACCESS_TOKEN_EXPIRE_MINUTES` ile ayarlanır |
 
 ---
 
 ## 25. API Endpoint Yapısı
 
-> Aşağıdaki uç noktalar **planlanan** REST API tasarımıdır; kesin sözleşme `skills/api-contract.md` dosyasında tutulur. Tüm yollar `/api/v1` önekiyle başlar `[VARSAYIM]` ve `/auth/login` dışındakiler `Authorization: Bearer <token>` başlığı gerektirir.
+> Tüm yollar `/api/v1` önekiyle başlar ve `/auth/login` dışındakiler `Authorization: Bearer <token>` başlığı gerektirir. Alanların tam listesi `/docs` sayfasındadır.
 
 ### 25.1. Uç Nokta Listesi
 
-| Router | Metot | Yol | Açıklama | Yetkili Roller |
-|--------|-------|-----|----------|----------------|
-| auth | `POST` | `/auth/login` | Giriş, JWT üretimi | Herkes |
-| auth | `GET` | `/auth/me` | Oturumdaki kullanıcı | Tümü |
-| buildings | `GET` | `/buildings` | Bina listesi (filtre: `building_type`) | Tümü |
-| buildings | `POST` | `/buildings` | Bina oluşturma | ADMIN |
-| buildings | `PUT` | `/buildings/{building_id}` | Bina güncelleme | ADMIN |
-| buildings | `GET` | `/buildings/{building_id}/meters` | Binanın sayaçları | ADMIN, ENGINEER |
-| buildings | `POST` | `/meters` | Sayaç oluşturma | ADMIN |
-| invoices | `GET` | `/invoices` | Fatura listesi (filtre: bina, sayaç, dönem) | ADMIN, ENGINEER |
-| invoices | `POST` | `/invoices` | Manuel fatura girişi | ADMIN |
-| invoices | `POST` | `/invoices/upload` | Toplu Excel/CSV yükleme (`multipart/form-data`) | ADMIN |
-| anomalies | `GET` | `/anomalies` | Uyarı listesi (filtre: `status`, `severity`) | ADMIN, ENGINEER, EXECUTIVE (özet) |
-| anomalies | `GET` | `/anomalies/{anomaly_id}` | Uyarı detayı ve tüketim geçmişi | ADMIN, ENGINEER |
-| anomalies | `PATCH` | `/anomalies/{anomaly_id}/resolve` | Müdahale notu ile kapatma | ENGINEER |
-| dashboard | `GET` | `/dashboard/kpis` | KPI kartları | ADMIN, EXECUTIVE |
-| dashboard | `GET` | `/dashboard/trends` | Aylık gider ve tüketim trendleri | ADMIN, EXECUTIVE |
-| dashboard | `GET` | `/dashboard/benchmarks` | Kıyaslama puanları | Tümü |
+| Grup | Metot | Yol | Açıklama | Yetkili Roller |
+|------|-------|-----|----------|----------------|
+| Kimlik | `POST` | `/auth/login` | Giriş, JWT üretimi | Herkes |
+| Kimlik | `GET` | `/auth/me` | Oturumdaki kullanıcı | Tümü |
+| Kullanıcılar | `GET` `POST` | `/users` | Listeleme ve ekleme | ADMIN |
+| Binalar | `GET` | `/buildings`, `/buildings/{id}` | Liste ve ayrıntı | Tümü |
+| Binalar | `POST` `PUT` `DELETE` | `/buildings`, `/buildings/{id}` | Ekleme, güncelleme, silme | ADMIN |
+| Binalar | `GET` | `/buildings/{id}/meters` | Binanın sayaçları | Tümü |
+| Sayaçlar | `GET` | `/meters`, `/meters/{id}` | Liste ve ayrıntı | Tümü |
+| Sayaçlar | `POST` `PUT` `DELETE` | `/meters`, `/meters/{id}` | Ekleme, güncelleme, silme | ADMIN |
+| Sayaçlar | `POST` | `/meters/bulk-upload` | Excel ile toplu sayaç ekleme | ADMIN |
+| Faturalar | `GET` | `/invoices` | Liste (bina, sayaç, kaynak, dönem filtresi) | ADMIN, ENGINEER |
+| Faturalar | `POST` | `/invoices` | Tekil fatura kaydı ve anomali analizi | ADMIN |
+| Faturalar | `POST` | `/invoices/preview` | Kaydetmeden anomali ön kontrolü | ADMIN |
+| Faturalar | `POST` | `/invoices/upload` | Toplu Excel/CSV yükleme | ADMIN |
+| Anomaliler | `GET` | `/anomalies` | Uyarı listesi (`status`, `severity` filtresi) | Tümü (EXECUTIVE özet görür) |
+| Anomaliler | `GET` | `/anomalies/{id}` | Uyarı ayrıntısı ve tüketim geçmişi | ADMIN, ENGINEER |
+| Anomaliler | `PATCH` | `/anomalies/{id}/resolve` | Müdahale notu ile kapatma | ENGINEER |
+| Göstergeler | `GET` | `/kpi/overview` | Genel toplamlar | Tümü |
+| Göstergeler | `GET` | `/kpi/by-building`, `/kpi/by-resource`, `/kpi/by-period`, `/kpi/by-building-period` | Bina, kaynak ve dönem kırılımları | Tümü |
 
 ### 25.2. Örnek İstek ve Yanıtlar
 
-> Örnekler planlanan şemayı göstermek amacıyla kurgulanmıştır.
-
-**Giriş** (`application/x-www-form-urlencoded` — Swagger'daki *Authorize* düğmesiyle uyumludur):
+**Giriş** (`application/x-www-form-urlencoded`, Swagger'daki *Authorize* düğmesiyle uyumludur):
 
 ```http
 POST /api/v1/auth/login
@@ -1522,59 +1479,46 @@ username=admin@ornek.edu.tr&password=********
 ```
 
 ```json
-{
-  "access_token": "<jwt>",
-  "token_type": "bearer",
-  "role": "ADMIN"
-}
+{ "access_token": "<jwt>", "token_type": "bearer", "role": "ADMIN", "full_name": "Ad Soyad" }
 ```
 
-**Excel yükleme yanıtı:**
+**Toplu yükleme yanıtı:**
 
 ```json
 {
   "total_rows": 64,
-  "imported": 61,
-  "rejected": 3,
-  "anomalies_detected": { "WARNING": 1, "CRITICAL": 2 },
+  "inserted_count": 62,
+  "skipped_count": 2,
+  "anomalies_detected": 3,
   "errors": [
-    { "row": 12, "code": "METER_NOT_FOUND", "message": "Abone numarası sistemde tanımlı değil" },
-    { "row": 27, "code": "DUPLICATE_PERIOD", "message": "Bu sayaç için aynı dönemde fatura mevcut" },
-    { "row": 40, "code": "INVALID_NUMBER", "message": "tuketim alanı sayı değil" }
+    { "row": 12, "reason": "Tanımlı sayaç bulunamadı: ELK-999 (ELECTRICITY)." },
+    { "row": 27, "reason": "Bu sayacın 2026-11 faturası zaten kayıtlı." }
   ]
 }
 ```
 
-**Anomali kapatma:**
+**Anomali kapatma** (`saved_amount_tl` gönderilmezse önerilen tutar kaydedilir):
 
 ```http
 PATCH /api/v1/anomalies/17/resolve
 Authorization: Bearer <jwt>
 Content-Type: application/json
 
-{ "resolution_note": "Zemin kat tesisat kaçağı onarıldı" }
-```
-
-```json
-{
-  "anomaly_id": 17,
-  "status": "RESOLVED",
-  "saved_amount_tl": 11340.00,
-  "resolved_by": 3,
-  "resolved_at": "2026-12-08T10:24:00"
-}
+{ "intervention_note": "Zemin kat tesisat kaçağı onarıldı", "saved_amount_tl": 11340.00 }
 ```
 
 ### 25.3. Hata Kodları
 
+Bütün hatalar `{ "detail": "Türkçe açıklama" }` biçiminde döner.
+
 | HTTP Kodu | Anlamı |
 |-----------|--------|
 | `400` | Geçersiz istek (ör. hatalı veya boş dosya) |
-| `401` | Kimlik doğrulanmadı / belirteç süresi doldu |
+| `401` | Kimlik doğrulanmadı veya oturum süresi doldu |
 | `403` | Rolün bu işlem için yetkisi yok |
 | `404` | Kayıt bulunamadı |
 | `409` | Çakışma (ör. mükerrer fatura, zaten kapatılmış anomali) |
-| `422` | Pydantic doğrulama hatası |
+| `422` | Alan doğrulama hatası |
 
 ---
 
@@ -1588,7 +1532,7 @@ Sorumlu: **Ilgın** (testler ilgili geliştiricilerle birlikte yazılır).
 | **Doğrulama** | Excel yükleme | Eksik sütun, negatif tüketim, hatalı dönem biçimi, Türkçe ondalık, mükerrer satır, baştaki sıfırlı abone no |
 | **Yetkilendirme** | RBAC | `EXECUTIVE` fatura yükleyemez (403), `ADMIN` anomali kapatamaz (403), belirteçsiz istek (401) |
 | **Entegrasyon** | API + MS SQL | Yükleme sonrası `Anomalies` kaydının oluşması, kapatma sonrası `saved_amount_tl` hesaplanması |
-| **Uçtan uca (manuel)** | 3 rol, mobil ve masaüstü | [19.2 Demo Akışı](#192-final-sunumu-demo-akışı-8-aralık) adımlarının hatasız tamamlanması |
+| **Uçtan uca (manuel)** | 3 rol, mobil ve masaüstü | [19.2 Demo Akışı](#192-final-sunumu-demo-akışı) adımlarının hatasız tamamlanması |
 
 Örnek birim testi:
 
@@ -1629,11 +1573,7 @@ Bulunan her hata Jira'da **Bug** olarak açılır; düzeltmesi `fix/EIZ-xxx` dal
 | V8 | API öneki | `/api/v1` | Yağmur (`api-contract.md`) |
 | V9 | Yardımcı dosyaların konumu | Bağlantı ayarı, modeller ve testlerin kesinleşmiş klasör yapısı içindeki yeri | Yağmur, Ilgın |
 | V10 | Anomali kapatma yetkisi | Yalnızca `ENGINEER` | Ekip |
-<<<<<<< HEAD
-| V11 | ROI senaryo rakamları | Bölüm 17.4'teki tahminler | Ilgın — sunumda "senaryo" olarak sunulacak |
-=======
 | V11 | ROI ve tasarruf rakamları | Kesinleştirildi — Bölüm 17.3 ve 17.4'te 5 binalık pilot (`7,42M TL`) ve 20 binalık ölçekli kampüs (`18M TL`) tabloları oluşturuldu | Ilgın — final sunumunda her iki ölçek birlikte sunulacak |
->>>>>>> 30eb0d17d2b1b6ddb8395bffb6feb50fcf25c5d8
 | V12 | KVKK saklama süreleri | Belirlenmedi (gerçek kurum kullanımında gerekli) | Kapsam dışı |
 
 ---

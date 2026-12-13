@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kullanıcılar - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.tailwind || document.write('<script src="vendor/tailwind.js"><\/script>')</script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.8">
+    <script src="js/config.js?v=1.1.8"></script>
+    <script src="js/sidebar.js?v=1.1.8"></script>
+</head>
+<body>
+<div class="shell">
+    <aside id="appSidebar" class="side"></aside>
+    <main class="content">
+        <header class="head">
+            <div><h1>Kullanıcılar</h1><p>Sisteme erişebilen kişiler ve rolleri</p></div>
+            <button type="button" class="btn btn-main" id="addBtn">Kullanıcı ekle</button>
+        </header>
+        <section class="card"><div class="table-wrap"><table class="data">
+            <thead><tr><th>Ad soyad</th><th>E-posta</th><th>Rol</th><th>Kayıt tarihi</th></tr></thead>
+            <tbody id="list"><tr><td colspan="4" class="empty">Yükleniyor…</td></tr></tbody></table></div></section>
+        <dialog id="dlg" aria-labelledby="uTitle"><form id="form">
+            <div class="dlg-head"><h2 id="uTitle">Kullanıcı ekle</h2><button type="button" class="close" onclick="dlg.close()">Kapat</button></div>
+            <div class="dlg-body grid gap-4">
+                <div class="field"><label for="uName">Ad soyad</label><input id="uName" class="input" required minlength="2" maxlength="100" autocomplete="off"></div>
+                <div class="field"><label for="uMail">E-posta</label><input id="uMail" class="input" type="email" required autocomplete="off"></div>
+                <div class="field"><label for="uRole">Rol</label><select id="uRole" class="input"></select></div>
+                <div class="field"><label for="uPass">Geçici parola</label><input id="uPass" class="input" type="password" required minlength="8" autocomplete="new-password"><p class="hint">En az 8 karakter</p></div>
+                <div id="error" class="notice notice-error" hidden></div>
+                <div class="dlg-foot" style="margin-top:4px"><button class="btn btn-main" id="submitBtn">Kaydet</button></div>
+            </div></form></dialog>
+    </main>
+</div>
+<script>
+const dlg = $("dlg");
+async function load() {
+    const users = await api("/users");
+    $("list").innerHTML = users.map(u => `<tr><td><strong class="font-semibold">${esc(u.full_name)}</strong></td><td>${esc(u.email)}</td><td>${ROLE_LABELS[u.role]}</td><td>${new Date(u.created_at).toLocaleDateString("tr-TR")}</td></tr>`).join("");
+}
+$("uRole").innerHTML = options(Object.entries(ROLE_LABELS));
+$("addBtn").onclick = () => { $("form").reset(); $("uRole").value = "ENGINEER"; $("error").hidden = true; dlg.showModal(); };
+$("form").onsubmit = async e => {
+    e.preventDefault();
+    $("submitBtn").disabled = true;
+    try {
+        await api("/users", { method: "POST", body: { full_name: $("uName").value.trim(), email: $("uMail").value.trim(), role: $("uRole").value, password: $("uPass").value } });
+        dlg.close();
+        toast("Kullanıcı eklendi.");
+        await load();
+    } catch (err) { $("error").textContent = err.message; $("error").hidden = false; }
+    $("submitBtn").disabled = false;
+};
+load().catch(e => { $("list").innerHTML = `<tr><td colspan="4" class="empty">${esc(e.message)}</td></tr>`; });
+</script>
+</body>
+</html>

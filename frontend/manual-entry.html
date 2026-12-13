@@ -3,64 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manuel Fatura Girişi - Enerjiiz</title>
+    <title>Fatura girişi - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.tailwind || document.write('<script src="vendor/tailwind.js"><\/script>')</script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.8">
+    <script src="js/config.js?v=1.1.8"></script>
+    <script src="js/sidebar.js?v=1.1.8"></script>
 </head>
-<body class="bg-gray-100 font-sans min-h-screen flex flex-col">
-    <!-- Navbar -->
-    <nav class="bg-gray-800 text-white shadow-md p-4 flex flex-wrap justify-between items-center gap-4">
-        <div class="font-bold text-lg">Enerjiiz</div>
-        <div class="flex flex-wrap gap-2">
-            <a href="dashboard.html" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded text-sm transition">Giriş/Menü</a>
-            <a href="upload.html" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded text-sm transition">Excel Yükle</a>
-            <a href="manual-entry.html" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded text-sm transition font-medium">Manuel Giriş</a>
-        </div>
-    </nav>
-
-    <!-- Main Content -->
-    <main class="flex-grow p-4 md:p-6 max-w-3xl mx-auto w-full">
-        <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-            <h1 class="text-xl font-bold text-gray-800 mb-6">Manuel Fatura Girişi</h1>
-            
-            <form class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Abone Numarası (subscriber_no) *</label>
-                    <input type="text" placeholder="Örn: ABN-10492" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Fatura Dönemi (billing period) *</label>
-                    <input type="text" placeholder="YYYY-AA" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Kaynak Türü (resource type) *</label>
-                    <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="">Seçiniz</option>
-                        <option value="electricity">Elektrik</option>
-                        <option value="water">Su</option>
-                        <option value="gas">Doğalgaz</option>
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Tüketim (consumption amount) *</label>
-                        <input type="number" placeholder="Örn: 245.5" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Toplam Tutar (TL) *</label>
-                        <input type="number" placeholder="Örn: 1125.75" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                </div>
-
-                <div class="pt-4">
-                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-lg transition shadow">
-                        Faturayı Kaydet
-                    </button>
-                </div>
+<body>
+<div class="shell">
+    <aside id="appSidebar" class="side"></aside>
+    <main class="content">
+        <header class="head">
+            <div><h1>Fatura girişi</h1><p>Tek bir faturayı elle kaydedin.</p></div>
+        </header>
+        <div class="grid lg:grid-cols-5 gap-6 items-start">
+            <form id="form" class="card card-body lg:col-span-3 grid sm:grid-cols-2 gap-4">
+                <div class="field sm:col-span-2"><label for="building">Bina</label><select id="building" class="input" required></select></div>
+                <div class="field"><label for="meter">Sayaç</label><select id="meter" class="input" required></select></div>
+                <div class="field"><label for="period">Fatura dönemi</label><input id="period" class="input" type="month" required></div>
+                <div class="field"><label for="amount">Tüketim (<span id="unit">kWh</span>)</label><input id="amount" class="input" type="number" min="0" step="0.01" required></div>
+                <div class="field"><label for="cost">Tutar (TL)</label><input id="cost" class="input" type="number" min="0" step="0.01" required><p class="hint">Vergiler dahil</p></div>
+                <div id="message" class="notice sm:col-span-2" role="status" hidden></div>
+                <div class="sm:col-span-2 flex gap-3"><button class="btn btn-main" id="submitBtn">Faturayı kaydet</button><button type="button" class="btn" id="clearBtn">Temizle</button></div>
             </form>
+            <section class="card lg:col-span-2" aria-live="polite">
+                <div class="card-head"><div><h2>Ön kontrol</h2><p>Kaydetmeden önce sayacın geçmişiyle kıyaslanır.</p></div><span id="level"></span></div>
+                <div class="card-body" id="preview"></div>
+            </section>
         </div>
     </main>
+</div>
+<script>
+let meters = [], timer, ticket = 0;
+const meter = () => meters.find(m => m.meter_id === Number($("meter").value));
+const EMPTY = `<p class="muted">Sayaç, dönem ve tüketim girildiğinde sonuç burada görünür.</p>`;
+
+function fillMeters() {
+    const own = meters.filter(m => m.building_id === Number($("building").value));
+    $("meter").innerHTML = own.length ? options(own.map(m => [m.meter_id, `${RESOURCES[m.resource_type].label} (${m.subscriber_no})`])) : `<option value="">Bu binada sayaç yok</option>`;
+    updateUnit();
+}
+function updateUnit() { $("unit").textContent = meter() ? RESOURCES[meter().resource_type].unit : "kWh"; schedule(); }
+function schedule() { clearTimeout(timer); timer = setTimeout(preview, 300); }
+
+async function preview() {
+    const id = ++ticket;
+    $("level").innerHTML = "";
+    if (!meter() || !$("period").value || $("amount").value === "") { $("preview").innerHTML = EMPTY; return; }
+    try {
+        const p = await api("/invoices/preview", { method: "POST", body: { meter_id: meter().meter_id, billing_period: $("period").value, consumption_amount: Number($("amount").value) } });
+        if (id !== ticket) return;
+        const unit = RESOURCES[meter().resource_type].unit, cost = Number($("cost").value), amount = Number($("amount").value);
+        const row = (l, v) => `<div class="flex justify-between gap-4 py-2" style="border-top:1px solid var(--line)"><dt class="muted">${l}</dt><dd class="font-semibold num">${v}</dd></div>`;
+        $("level").innerHTML = levelTag(p.level);
+        $("preview").innerHTML = `<dl>${row("Kıyaslanan dönem", p.compared_periods)}${row("Ortalama tüketim", p.average_consumption === null ? "-" : `${fmt(p.average_consumption)} ${unit}`)}${row("Sapma", fmtPct(p.deviation_pct))}${row("Z-Score", p.z_score === null ? "-" : fmt(p.z_score, 2))}${row("Birim fiyat", cost && amount ? `${fmt(cost / amount, 2)} TL/${unit}` : "-")}</dl>
+            <p class="muted small mt-3">${{ CRITICAL: "Kaydederseniz kritik uyarı açılır. Değerleri faturadan yeniden kontrol edin.", WARNING: "Kaydederseniz dikkat uyarısı açılır.", NORMAL: "Tüketim beklenen aralıkta.", INSUFFICIENT_DATA: "Analiz için en az 3 dönemlik geçmiş gerekir; fatura uyarı açılmadan kaydedilir." }[p.level]}</p>`;
+    } catch (e) { if (id === ticket) $("preview").innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
+
+function message(type, text) { $("message").className = `notice notice-${type} sm:col-span-2`; $("message").textContent = text; $("message").hidden = false; }
+$("form").onsubmit = async e => {
+    e.preventDefault();
+    if (!meter()) return message("error", "Önce bu binaya bir sayaç tanımlayın.");
+    $("submitBtn").disabled = true;
+    try {
+        const r = await api("/invoices", { method: "POST", body: { meter_id: meter().meter_id, billing_period: $("period").value, consumption_amount: Number($("amount").value), total_cost_tl: Number($("cost").value) } });
+        const alert = r.anomaly_level === "CRITICAL" || r.anomaly_level === "WARNING";
+        message(alert ? "warning" : "good", `${fmtPeriod(r.billing_period)} faturası kaydedildi.` + (alert ? ` ${LEVELS[r.anomaly_level].label} seviyesinde uyarı açıldı.` : ""));
+        $("amount").value = $("cost").value = "";
+        preview();
+    } catch (err) { message("error", err.message); }
+    $("submitBtn").disabled = false;
+};
+$("clearBtn").onclick = () => { $("amount").value = $("cost").value = ""; $("message").hidden = true; preview(); };
+$("building").onchange = fillMeters;
+$("meter").onchange = updateUnit;
+["period", "amount", "cost"].forEach(id => $(id).addEventListener("input", schedule));
+const now = new Date();
+$("period").value = $("period").max = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+$("preview").innerHTML = EMPTY;
+(async () => {
+    try {
+        const [buildings, list] = await Promise.all([api("/buildings?limit=500"), api("/meters?limit=500")]);
+        meters = list;
+        $("building").innerHTML = options(buildings.sort((a, b) => a.building_name.localeCompare(b.building_name, "tr")).map(b => [b.building_id, b.building_name]));
+        fillMeters();
+    } catch (e) { message("error", e.message); }
+})();
+</script>
 </body>
 </html>

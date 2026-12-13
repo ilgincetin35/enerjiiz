@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetici raporu - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script>window.Chart || document.write('<script src="vendor/chart.js"><\/script>')</script>
+    <script src="js/config.js?v=1.1.8"></script>
+    <script src="js/insights.js?v=1.1.8"></script>
+    <style>
+        /* Rapor kâğıda basıldığı için açık zeminlidir */
+        @page { size: A4; margin: 12mm; }
+        * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        body { margin: 0; background: #0b1118; color: #14292b; font: 400 13px/1.5 Inter, system-ui, sans-serif; }
+        .bar { display: flex; justify-content: center; gap: 12px; padding: 18px; }
+        .bar a, .bar button { min-height: 44px; padding: 10px 20px; font: 600 15px Inter, sans-serif; border-radius: 8px; border: 1px solid #33445a; background: #182330; color: #e9eff5; text-decoration: none; cursor: pointer; }
+        .bar button { border: 0; background: linear-gradient(135deg, #34d399, #0fa97a); color: #04231a; }
+        .bar button:disabled { opacity: .5; }
+        .paper { width: min(210mm, 100%); margin: 0 auto 40px; padding: 14mm; background: #fff; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-bottom: 14px; border-bottom: 3px solid #0c3c3e; }
+        header img { height: 60px; }
+        header div { text-align: right; color: #51666a; }
+        h1 { margin: 0; font-size: 20px; color: #14292b; }
+        h2 { margin: 20px 0 8px; font-size: 15px; }
+        .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+        .kpi div { padding: 11px 13px; border-radius: 9px; background: #eef5f4; }
+        .kpi span { display: block; font-size: 12px; color: #51666a; }
+        .kpi b { font-size: 17px; }
+        ul { margin: 0; padding-left: 18px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-size: 12px; color: #51666a; border-bottom: 1.5px solid #9fb3b3; padding: 5px 8px 5px 0; }
+        td { border-bottom: 1px solid #dce4e4; padding: 6px 8px 6px 0; }
+        .r { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+        tr, section { break-inside: avoid; }
+        footer { margin-top: 20px; font-size: 11px; color: #51666a; }
+        @media (max-width: 600px) { .kpi { grid-template-columns: 1fr 1fr; } .paper { padding: 18px; } }
+        @media print { body { background: #fff; } .bar { display: none; } .paper { width: auto; margin: 0; padding: 0; } }
+    </style>
+</head>
+<body>
+    <nav class="bar"><a href="dashboard.html">Geri dön</a><button type="button" id="printBtn" onclick="print()" disabled>PDF olarak kaydet</button></nav>
+    <main class="paper" id="paper">Rapor hazırlanıyor…</main>
+    <script>
+(async () => {
+    if (!Session.token) { location.replace("index.html"); return; }
+    try {
+        const data = await loadInsightData(), { buildings, rows, anomalies, periods, last } = data;
+        const open = anomalies.filter(a => a.status === "OPEN"), closed = anomalies.filter(a => a.status === "CLOSED");
+        const area = total(buildings, b => b.area_sqm), cost = total(buildings, b => b.total_cost_tl);
+        const worst = buildings.filter(b => b.efficiency_score !== null).sort((a, b) => a.efficiency_score - b.efficiency_score).slice(0, 5);
+        const critical = open.filter(a => a.severity === "CRITICAL" && a.billing_period >= last).sort((a, b) => Number(b.suggested_saved_amount_tl || 0) - Number(a.suggested_saved_amount_tl || 0)).slice(0, 8);
+        const saving = total(simulateSavings(data, 5, 50), r => r.saving);
+        const kpi = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`;
+        $("paper").innerHTML = `
+            <header><img src="assets/logo.png" alt="Enerjiİz"><div><h1>Yönetici raporu</h1>${longPeriod(periods[0])} ile ${longPeriod(periods.at(-1))} arası<br>Hazırlanma: ${new Date().toLocaleDateString("tr-TR")}</div></header>
+            <div class="kpi">${kpi("Toplam gider", `${fmtShort(cost)} TL`)}${kpi("Birim alan gideri", `${fmt(cost / area)} TL/m²`)}${kpi("Açık uyarı", open.length)}${kpi("Sağlanan tasarruf", `${fmtShort(total(closed, a => Number(a.saved_amount_tl || 0)))} TL`)}</div>
+            <section><h2>Özet</h2><ul>${summarize(data).map(l => `<li>${l}</li>`).join("")}
+                <li>En düşük puanlı 5 bina kategori ortalamasına %50 yaklaşırsa yıllık tahmini tasarruf <b>${fmtTL(Math.round(saving / 1000) * 1000)}</b> (iyileştirme maliyeti hariç).</li></ul></section>
+            <section><h2>Aylık gider (TL)</h2><div style="height:200px"><canvas id="chart"></canvas></div></section>
+            <section><h2>Öncelik verilmesi gereken binalar</h2><table><thead><tr><th>Bina</th><th>Kategori</th><th class="r">Puan (100 en verimli)</th><th class="r">Toplam gider (TL)</th></tr></thead><tbody>
+                ${worst.map(b => `<tr><td>${esc(b.building_name)}</td><td>${TYPE_LABELS[b.building_type]}</td><td class="r">${b.efficiency_score}</td><td class="r">${fmt(b.total_cost_tl)}</td></tr>`).join("")}</tbody></table></section>
+            <section><h2>Kritik uyarılar</h2>${critical.length ? `<table><thead><tr><th>Bina</th><th>Kaynak</th><th>Dönem</th><th class="r">Sapma</th><th class="r">Tasarruf fırsatı (TL)</th></tr></thead><tbody>
+                ${critical.map(a => `<tr><td>${esc(a.building_name)}</td><td>${RESOURCES[a.resource_type].label}</td><td>${fmtPeriod(a.billing_period)}</td><td class="r">${fmtPct(a.deviation_pct)}</td><td class="r">${fmt(a.suggested_saved_amount_tl)}</td></tr>`).join("")}</tbody></table>` : "Kritik uyarı yok."}</section>
+            <footer>Enerjiİz, Kamu Binaları Enerji Kıyaslama Sistemi. Hazırlayan: ${esc(Session.name)}</footer>`;
+        chartDefaults();
+        new Chart($("chart"), {
+            type: "bar",
+            data: { labels: periods.map(axisPeriod), datasets: Object.values(RESOURCES).map((r, i) => ({ label: r.label, data: periods.map(p => total(rows.filter(x => x.billing_period === p), x => x[`${r.key}_cost_tl`])), backgroundColor: ["#00896f", "#c98500", "#3a6fd0"][i], borderColor: "#fff", borderWidth: { top: 2 }, maxBarThickness: 24 })) },
+            options: { animation: false, color: "#14292b", scales: { x: { stacked: true, grid: { display: false }, ticks: { color: "#51666a", maxRotation: 0 } }, y: { stacked: true, border: { display: false }, grid: { color: "#e6ecec" }, ticks: { color: "#51666a", maxTicksLimit: 5, callback: fmtAxis } } }, plugins: { legend: { position: "bottom", labels: { color: "#14292b", boxWidth: 10, boxHeight: 10 } } } }
+        });
+        document.title = `Enerjiiz yönetici raporu ${periods.at(-1)}`;
+        $("printBtn").disabled = false;
+    } catch (e) { $("paper").textContent = e.message; }
+})();
+    </script>
+</body>
+</html>

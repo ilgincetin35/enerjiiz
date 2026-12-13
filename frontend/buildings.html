@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binalar ve sayaçlar - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.tailwind || document.write('<script src="vendor/tailwind.js"><\/script>')</script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.8">
+    <script src="js/config.js?v=1.1.8"></script>
+    <script src="js/sidebar.js?v=1.1.8"></script>
+</head>
+<body>
+<div class="shell">
+    <aside id="appSidebar" class="side"></aside>
+    <main class="content">
+        <header class="head">
+            <div><h1>Binalar ve sayaçlar</h1><p id="subtitle">Yükleniyor…</p></div>
+            <div class="flex flex-wrap gap-3" data-admin hidden><button type="button" class="btn" id="addMeter">Sayaç ekle</button><button type="button" class="btn btn-main" id="addBuilding">Bina ekle</button></div>
+        </header>
+        <section class="card">
+            <div class="card-body flex flex-wrap gap-3">
+                <input id="q" class="input" style="max-width:300px" type="search" placeholder="Bina veya abone no ara" aria-label="Ara">
+                <select id="category" class="input" style="width:auto" aria-label="Kategori"></select>
+            </div>
+            <div class="table-wrap" style="border-top:1px solid var(--line)"><table class="data">
+                <thead><tr><th>Bina</th><th>Kategori</th><th class="r">Alan (m²)</th><th class="r">Kişi</th><th>Sayaçlar</th><th>Verimlilik puanı</th><th></th></tr></thead>
+                <tbody id="list"><tr><td colspan="7" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+        </section>
+
+        <dialog id="buildingDlg" aria-labelledby="bTitle"><form id="buildingForm">
+            <div class="dlg-head"><h2 id="bTitle"></h2><button type="button" class="close" onclick="buildingDlg.close()">Kapat</button></div>
+            <div class="dlg-body grid sm:grid-cols-2 gap-4">
+                <div class="field sm:col-span-2"><label for="bName">Bina adı</label><input id="bName" class="input" required maxlength="150"></div>
+                <div class="field sm:col-span-2"><label for="bType">Kategori</label><select id="bType" class="input"></select><p class="hint">Puan, aynı kategorideki binalar arasında hesaplanır.</p></div>
+                <div class="field"><label for="bArea">Alan (m²)</label><input id="bArea" class="input" type="number" min="1" step="0.01" required></div>
+                <div class="field"><label for="bOcc">Kişi sayısı</label><input id="bOcc" class="input" type="number" min="0" required></div>
+                <div id="bError" class="notice notice-error sm:col-span-2" hidden></div>
+                <div class="dlg-foot sm:col-span-2" style="margin-top:4px"><button class="btn btn-main">Kaydet</button></div>
+            </div></form></dialog>
+
+        <dialog id="meterDlg" aria-labelledby="mTitle"><form id="meterForm">
+            <div class="dlg-head"><h2 id="mTitle">Sayaç ekle</h2><button type="button" class="close" onclick="meterDlg.close()">Kapat</button></div>
+            <div class="dlg-body grid gap-4">
+                <div class="field"><label for="mBuilding">Bina</label><select id="mBuilding" class="input" required></select></div>
+                <div class="field"><label for="mRes">Kaynak</label><select id="mRes" class="input"></select></div>
+                <div class="field"><label for="mNo">Abone numarası</label><input id="mNo" class="input" required maxlength="50"><p class="hint">Faturada yazdığı gibi, baştaki sıfırlarla birlikte girin.</p></div>
+                <div id="mError" class="notice notice-error" hidden></div>
+                <div class="dlg-foot" style="margin-top:4px"><button class="btn btn-main">Kaydet</button></div>
+            </div></form></dialog>
+    </main>
+</div>
+<script>
+const buildingDlg = $("buildingDlg"), meterDlg = $("meterDlg"), isAdmin = Session.role === "ADMIN";
+let buildings = [], meters = [], editingId = null;
+
+function render() {
+    const q = $("q").value.trim().toLocaleLowerCase("tr-TR"), cat = $("category").value;
+    const list = buildings.map(b => ({ ...b, meters: meters.filter(m => m.building_id === b.building_id) }))
+        .filter(b => (!cat || b.building_type === cat) && (!q || `${b.building_name} ${b.meters.map(m => m.subscriber_no).join(" ")}`.toLocaleLowerCase("tr-TR").includes(q)));
+    $("list").innerHTML = list.map(b => `<tr>
+        <td><a class="font-semibold hover:underline" href="dashboard.html?building_id=${b.building_id}">${esc(b.building_name)}</a></td>
+        <td>${TYPE_LABELS[b.building_type]}</td><td class="r">${fmt(b.area_sqm)}</td><td class="r">${fmt(b.occupant_count)}</td>
+        <td>${b.meters.map(m => `<span class="tag" title="${RESOURCES[m.resource_type].label}">${esc(m.subscriber_no)}</span>`).join(" ") || `<span class="muted">Sayaç yok</span>`}</td>
+        <td>${scoreBar(b.efficiency_score)}</td>
+        <td class="r">${isAdmin ? `<button type="button" class="link" data-edit="${b.building_id}">Düzenle</button>` : ""}</td></tr>`).join("")
+        || `<tr><td colspan="7" class="empty">Aramanıza uyan bina yok.</td></tr>`;
+}
+
+async function load() {
+    [buildings, meters] = await Promise.all([api("/buildings?limit=500"), api("/meters?limit=500")]);
+    buildings.sort((a, b) => a.building_name.localeCompare(b.building_name, "tr"));
+    $("subtitle").textContent = `${buildings.length} bina, ${meters.length} sayaç, toplam ${fmt(buildings.reduce((s, b) => s + Number(b.area_sqm), 0))} m²`;
+    $("mBuilding").innerHTML = options(buildings.map(b => [b.building_id, b.building_name]));
+    render();
+}
+
+function openBuilding(b) {
+    editingId = b?.building_id ?? null;
+    $("bTitle").textContent = b ? "Binayı düzenle" : "Bina ekle";
+    $("bName").value = b?.building_name ?? "";
+    $("bType").value = b?.building_type ?? "EGITIM";
+    $("bArea").value = b?.area_sqm ?? "";
+    $("bOcc").value = b?.occupant_count ?? "";
+    $("bError").hidden = true;
+    buildingDlg.showModal();
+}
+
+async function submit(e, dlg, errorId, request, message) {
+    e.preventDefault();
+    const btn = e.submitter;
+    btn.disabled = true;
+    try { await request(); dlg.close(); toast(message); await load(); }
+    catch (err) { $(errorId).textContent = err.message; $(errorId).hidden = false; }
+    btn.disabled = false;
+}
+$("buildingForm").onsubmit = e => submit(e, buildingDlg, "bError", () => api(editingId ? `/buildings/${editingId}` : "/buildings", {
+    method: editingId ? "PUT" : "POST",
+    body: { building_name: $("bName").value.trim(), building_type: $("bType").value, area_sqm: Number($("bArea").value), occupant_count: Number($("bOcc").value) }
+}), "Bina kaydedildi.");
+$("meterForm").onsubmit = e => submit(e, meterDlg, "mError", () => api("/meters", {
+    method: "POST", body: { building_id: Number($("mBuilding").value), resource_type: $("mRes").value, subscriber_no: $("mNo").value.trim() }
+}), "Sayaç kaydedildi.");
+$("addBuilding").onclick = () => openBuilding();
+$("addMeter").onclick = () => { $("meterForm").reset(); $("mError").hidden = true; meterDlg.showModal(); };
+$("list").onclick = e => { if (e.target.dataset.edit) openBuilding(buildings.find(b => b.building_id === Number(e.target.dataset.edit))); };
+$("category").innerHTML = options(Object.entries(TYPE_LABELS), "Tüm kategoriler");
+$("bType").innerHTML = options(Object.entries(TYPE_LABELS));
+$("mRes").innerHTML = options(Object.entries(RESOURCES).map(([k, r]) => [k, r.label]));
+$("q").oninput = $("category").onchange = render;
+load().catch(e => { $("subtitle").textContent = ""; $("list").innerHTML = `<tr><td colspan="7" class="empty">${esc(e.message)}</td></tr>`; });
+</script>
+</body>
+</html>

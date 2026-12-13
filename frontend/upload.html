@@ -3,106 +3,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Toplu Excel Yükleme - Enerjiiz</title>
+    <title>Toplu fatura yükleme - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/config.js"></script>
+    <script>window.tailwind || document.write('<script src="vendor/tailwind.js"><\/script>')</script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.8">
+    <script src="js/config.js?v=1.1.8"></script>
+    <script src="js/sidebar.js?v=1.1.8"></script>
 </head>
-<body class="bg-gray-100 font-sans min-h-screen flex flex-col">
-    <!-- Ortak Navbar -->
-    <nav class="bg-gray-800 text-white shadow-md p-4 flex flex-wrap justify-between items-center gap-4">
-        <div class="font-bold text-lg">Enerjiiz Yönetim</div>
-        <div class="flex flex-wrap gap-2 items-center text-sm">
-            <a href="dashboard.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Dashboard</a>
-            <a href="anomaly-list.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Anomali Listesi</a>
-            <a href="upload.html" class="bg-gray-700 px-3 py-1.5 rounded transition">Fatura Yükle</a>
-            <button onclick="logout()" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded transition font-medium">Çıkış Yap</button>
-        </div>
-    </nav>
-
-    <main class="flex-grow p-4 md:p-6 max-w-2xl mx-auto w-full space-y-6">
-        <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-            <h1 class="text-xl font-bold text-gray-800 mb-4">Toplu Excel / CSV Yükleme</h1>
-            
-            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-4 text-xs text-gray-600">
-                <span class="font-bold text-gray-700 block mb-1">ZORUNLU EXCEL / CSV SÜTUNLARI:</span>
-                <code>subscriber_no, billing_period, resource_type, consumption_amount, total_cost</code>
-                <p class="mt-1 text-gray-500">resource_type değerleri: ELECTRICITY, WATER, GAS</p>
-            </div>
-
-            <form id="uploadForm" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Dosya Seçimi (.csv, .xlsx, .xls)</label>
-                    <input type="file" id="excelFile" accept=".csv, .xlsx, .xls" required class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-lg p-2">
-                </div>
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-lg transition shadow">
-                    Verileri Yükle
-                </button>
+<body>
+<div class="shell">
+    <aside id="appSidebar" class="side"></aside>
+    <main class="content">
+        <header class="head">
+            <div><h1>Toplu fatura yükleme</h1><p>Faturalar kaydedilir, geçmiş tüketimle kıyaslanır ve gerekirse uyarı açılır.</p></div>
+            <button type="button" class="btn" id="templateBtn">Örnek şablonu indir</button>
+        </header>
+        <div class="grid lg:grid-cols-5 gap-6 items-start">
+            <form id="uploadForm" class="card card-body lg:col-span-3">
+                <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.csv" class="sr-only">
+                    <strong class="block font-semibold" id="fileName">Dosyayı buraya bırakın veya seçin</strong>
+                    <span class="muted small" id="fileInfo">Excel (.xlsx) veya CSV, en fazla 5 MB</span></label>
+                <div id="error" class="notice notice-error mt-4" hidden></div>
+                <button class="btn btn-main w-full mt-4" id="submitBtn" disabled>Yükle ve analiz et</button>
             </form>
+            <section class="card lg:col-span-2">
+                <div class="card-head"><div><h2>Dosya biçimi</h2><p>İlk satırda bu başlıklar bulunmalıdır.</p></div></div>
+                <div class="table-wrap mt-2"><table class="data"><tbody>
+                    <tr><td><code>subscriber_no</code></td><td>Abone numarası (ELK-101)</td></tr>
+                    <tr><td><code>billing_period</code></td><td>Dönem (2026-11)</td></tr>
+                    <tr><td><code>resource_type</code></td><td>ELECTRICITY, WATER veya GAS</td></tr>
+                    <tr><td><code>consumption_amount</code></td><td>Tüketim, kWh veya m³</td></tr>
+                    <tr><td><code>total_cost_tl</code></td><td>Vergiler dahil tutar, TL</td></tr>
+                </tbody></table></div>
+            </section>
         </div>
-
-        <!-- Sonuç Rapor Alanı -->
-        <div id="resultBox" class="bg-white p-6 rounded-lg shadow-md border border-gray-200 hidden">
-            <h2 class="text-md font-bold text-gray-800 mb-2">Yükleme Raporu</h2>
-            <div id="resultContent" class="text-sm space-y-1"></div>
-        </div>
+        <section id="result" class="mt-6" hidden aria-live="polite"></section>
     </main>
-
-    <script>
-        function logout() {
-            localStorage.removeItem("token");
-            localStorage.removeItem("role");
-            window.location.href = "index.html";
-        }
-
-        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const fileInput = document.getElementById('excelFile');
-            const resultBox = document.getElementById('resultBox');
-            const resultContent = document.getElementById('resultContent');
-
-            if (!fileInput.files.length) return;
-
-            const formData = new FormData();
-            formData.append("file", fileInput.files[0]);
-
-            const token = localStorage.getItem("token");
-
-            try {
-                const res = await fetch("http://127.0.0.1:8000/excel/invoices/upload", {
-                    method: 'POST',
-                    headers: { "Authorization": `Bearer ${token}` },
-                    body: formData
-                });
-
-                resultBox.classList.remove('hidden');
-                if (res.ok) {
-                    const data = (await res.json()) || {};
-                    resultContent.innerHTML = `
-                        <p class="text-green-600 font-semibold">✔ Dosya başarıyla yüklendi ve işlendi.</p>
-                        <p>Toplam Satır: ${data.total_rows ?? 0} | Eklenen Fatura: ${data.inserted_count ?? 0}</p>
-                        <p>Atlanan / Hatalı Satır: ${data.skipped_count ?? 0}</p>
-                    `;
-                } else {
-                    const errData = await res.json().catch(() => ({})); resultContent.innerHTML = `<p class="text-red-600 font-semibold">✖ Yükleme hatası (${res.status}): ${JSON.stringify(errData.detail || errData)}</p>`;
-                }
-            } catch (err) {
-                resultBox.classList.remove('hidden');
-                resultContent.innerHTML = `<p class="text-red-600 font-semibold">✖ Sunucuya bağlanılamadı: ${err.message}</p>`;
-            }
-        });
-    </script>
-
+</div>
 <script>
-(function() {
-  const role = localStorage.getItem("role") || "";
-  if (window.location.pathname.endsWith("upload.html") && role !== "ADMIN") {
-    window.location.href = role === "ENGINEER" ? "anomaly-list.html" : "dashboard.html";
-    return;
-  }
-  if (role !== "ADMIN") {
-    document.querySelectorAll('a[href*="upload.html"]').forEach(el => el.style.display = "none");
-  }
-})();
+let file = null;
+function setFile(f) {
+    file = f || null;
+    $("fileName").textContent = file ? file.name : "Dosyayı buraya bırakın veya seçin";
+    $("fileInfo").textContent = file ? `${fmt(file.size / 1024, 1)} KB. Değiştirmek için yeniden seçin.` : "Excel (.xlsx) veya CSV, en fazla 5 MB";
+    $("submitBtn").disabled = !file;
+    $("error").hidden = true;
+}
+$("file").onchange = e => setFile(e.target.files[0]);
+["dragover", "dragleave", "drop"].forEach(n => $("drop").addEventListener(n, e => {
+    e.preventDefault();
+    $("drop").classList.toggle("over", n === "dragover");
+    if (n === "drop") setFile(e.dataTransfer.files[0]);
+}));
+$("uploadForm").onsubmit = async e => {
+    e.preventDefault();
+    const body = new FormData();
+    body.append("file", file);
+    $("submitBtn").disabled = true;
+    $("submitBtn").textContent = "Dosya işleniyor…";
+    $("result").hidden = true;
+    $("error").hidden = true;
+    try {
+        const r = await api("/invoices/upload", { method: "POST", body });
+        $("result").innerHTML = `<dl class="kpis" id="resultKpis"></dl>` +
+            (r.errors.length ? `<div class="card mt-6"><div class="card-head"><div><h2>Atlanan satırlar</h2><p>Düzeltip dosyayı yeniden yükleyebilirsiniz; kayıtlı faturalar tekrar eklenmez.</p></div></div>
+                <div class="table-wrap mt-3" style="max-height:360px;overflow-y:auto"><table class="data"><thead><tr><th>Satır</th><th>Neden</th></tr></thead><tbody>${r.errors.map(x => `<tr><td class="num">${x.row}</td><td>${esc(x.reason)}</td></tr>`).join("")}</tbody></table></div></div>` : "") +
+            (r.anomalies_detected ? `<p class="mt-4"><a class="link" href="anomaly-list.html">Açılan uyarıları incele</a></p>` : "");
+        const card = (label, value, tone, icon) => ({ label, value, tone, icon, format: v => fmt(Math.round(v)) });
+        renderKpis($("resultKpis"), [card("Dosyadaki satır", r.total_rows, "sky", "file"), card("Kaydedilen fatura", r.inserted_count, "green", "check"), card("Atlanan satır", r.skipped_count, "amber", "skip"), card("Açılan uyarı", r.anomalies_detected, "red", "alert")]);
+        $("result").hidden = false;
+        $("uploadForm").reset();
+        setFile(null);
+    } catch (err) { $("error").textContent = err.message; $("error").hidden = false; }
+    $("submitBtn").textContent = "Yükle ve analiz et";
+    $("submitBtn").disabled = !file;
+};
+$("templateBtn").onclick = () => downloadCSV("enerjiiz-fatura-sablonu.csv", ["subscriber_no", "billing_period", "resource_type", "consumption_amount", "total_cost_tl"],
+    [["ELK-101", "2026-12", "ELECTRICITY", 8450.5, 28309.18], ["SU-101", "2026-12", "WATER", 265, 7552.5], ["GAZ-101", "2026-12", "GAS", 1490, 21158]]);
 </script>
 </body>
 </html>

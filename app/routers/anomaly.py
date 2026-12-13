@@ -1,52 +1,59 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
-from app.database import get_db
-from app.models.user import User
-from app.routers.auth import get_current_user
-from app.schemas.anomaly import AnomalyCloseRequest, AnomalyResponse
+from enum import StrEnum
+
+from fastapi import APIRouter, HTTPException, status
+
+from app.core.deps import CurrentUser, DbSession, EngineerUser, StaffUser
+from app.core.docs import AUTH_RESPONSES
+from app.models.user import UserRole
+from app.schemas.anomaly import AnomalyCloseRequest, AnomalyDetail, AnomalyResponse
 from app.services import anomaly_service
 
-router = APIRouter(prefix="/anomalies", tags=["Anomalies"])
+router = APIRouter(prefix="/anomalies", tags=["Anomaliler"], responses=AUTH_RESPONSES)
+
+NOT_FOUND = HTTPException(status.HTTP_404_NOT_FOUND, "Anomali kaydı bulunamadı.")
 
 
-def _require_anomaly_role(current_user: User = Depends(get_current_user)) -> User:
-    role_value = getattr(current_user.role, "value", str(current_user.role)).upper()
-    if role_value not in {"ADMIN", "ENGINEER"}:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Bu işlem için ENGINEER veya ADMIN yetkisi gereklidir.",
-        )
-    return current_user
+class AnomalyStatus(StrEnum):
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
 
 
-@router.get("", response_model=list[AnomalyResponse])
-def get_anomalies(
-    status_filter: str | None = Query(default=None, alias="status"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(_require_anomaly_role),
+class Severity(StrEnum):
+    WARNING = "WARNING"
+    CRITICAL = "CRITICAL"
+
+
+@router.get("", response_model=list[AnomalyResponse], summary="Anomalileri listele")
+def list_anomalies(
+    db: DbSession,
+    current_user: CurrentUser,
+    status: AnomalyStatus | None = None,
+    severity: Severity | None = None,
 ):
-    return anomaly_service.list_anomalies(db=db, status=status_filter)
+    """`EXECUTIVE` rolü özet görür: müdahale notu ve kapatan kişi gönderilmez."""
+    anomalies = anomaly_service.list_anomalies(db, status=status)
+    if severity:
+        anomalies = [a for a in anomalies if a.severity == severity]
+    if current_user.role == UserRole.EXECUTIVE:
+        hidden = {"intervention_note": None, "closed_by": None}
+        anomalies = [a.model_copy(update=hidden) for a in anomalies]
+    return anomalies
 
 
-@router.post("/{anomaly_id}/close", response_model=AnomalyResponse)
-def close_anomaly_endpoint(
-    anomaly_id: int,
-    payload: AnomalyCloseRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(_require_anomaly_role),
-):
+@router.get("/{anomaly_id}", response_model=AnomalyDetail, summary="Anomali ayrıntısı ve tüketim geçmişi")
+def get_anomaly(anomaly_id: int, db: DbSession, _: StaffUser):
     try:
-        return anomaly_service.close_anomaly(
-            db=db,
-            anomaly_id=anomaly_id,
-            payload=payload,
-            closed_by=current_user.user_id,
-        )
-    except ValueError as exc:
-        detail = str(exc)
-        code = (
-            status.HTTP_404_NOT_FOUND
-            if "not found" in detail.lower()
-            else status.HTTP_400_BAD_REQUEST
-        )
-        raise HTTPException(status_code=code, detail=detail)
+        return anomaly_service.get_anomaly_detail(db, anomaly_id)
+    except anomaly_service.AnomalyNotFound as exc:
+        raise NOT_FOUND from exc
+
+
+@router.patch("/{anomaly_id}/resolve", response_model=AnomalyResponse, summary="Müdahale notuyla kapat")
+def resolve_anomaly(anomaly_id: int, payload: AnomalyCloseRequest, db: DbSession, current_user: EngineerUser):
+    """Yalnızca `ENGINEER`. Tasarruf tutarı boş bırakılırsa sistemin önerisi kaydedilir."""
+    try:
+        return anomaly_service.close_anomaly(db, anomaly_id, payload, current_user.user_id)
+    except anomaly_service.AnomalyNotFound as exc:
+        raise NOT_FOUND from exc
+    except anomaly_service.AnomalyAlreadyClosed as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bu anomali daha önce kapatılmış.") from exc

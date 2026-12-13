@@ -3,130 +3,341 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Enerjiiz</title>
+    <title>Genel bakış - Enerjiİz</title>
+    <link rel="icon" type="image/png" href="assets/logo-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="js/config.js"></script>
+    <script>window.tailwind || document.write('<script src="vendor/tailwind.js"><\/script>')</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script>window.Chart || document.write('<script src="vendor/chart.js"><\/script>')</script>
+    <link rel="stylesheet" href="css/app.css?v=1.1.8">
+    <script src="js/config.js?v=1.1.8"></script>
+    <script src="js/sidebar.js?v=1.1.8"></script>
+    <script src="js/insights.js?v=1.1.8"></script>
 </head>
-<body class="bg-gray-100 font-sans min-h-screen flex flex-col">
-    <nav class="bg-gray-800 text-white shadow-md p-4 flex flex-wrap justify-between items-center gap-4">
-        <div class="font-bold text-lg">Enerjiiz Dashboard</div>
-        <div class="flex flex-wrap gap-2 items-center text-sm">
-            <a href="dashboard.html" class="bg-gray-700 px-3 py-1.5 rounded transition">Dashboard</a>
-            <a href="anomaly-list.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Anomali Listesi</a>
-            <a href="upload.html" class="hover:bg-gray-700 px-3 py-1.5 rounded transition">Fatura Yükle</a>
-            <button onclick="logout()" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded transition font-medium">Çıkış Yap</button>
-        </div>
-    </nav>
+<body>
+<div class="shell">
+    <aside id="appSidebar" class="side"></aside>
+    <main class="content">
+        <header class="head">
+            <div><h1 id="title">Genel bakış</h1><p id="subtitle">Veriler yükleniyor…</p></div>
+            <div class="flex flex-wrap gap-3"><button type="button" class="btn" id="exportBtn">CSV indir</button><a class="btn btn-main" href="report.html">Yönetici raporu</a></div>
+        </header>
+        <div id="error" class="notice notice-error mb-5" hidden></div>
+        <section id="rolePanel" class="mb-6"></section>
+        <section class="card smart mb-6" id="smart" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.900 5.600L19.500 10.500l-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900zM19 16v5M16.500 18.500h5"/></svg>
+            <div><h2>Akıllı özet</h2><ul id="smartLines"></ul></div>
+        </section>
 
-    <main class="flex-grow p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
-                <h3 class="text-gray-500 text-sm font-medium">Ortalama Bina Skoru</h3>
-                <p id="kpiScore" class="text-3xl font-bold text-gray-800 mt-2">-- / 100</p>
-                <span id="kpiScoreStatus" class="text-xs font-semibold text-green-600">Yükleniyor...</span>
-            </div>
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500">
-                <h3 class="text-gray-500 text-sm font-medium">Aktif Anomali Sayısı</h3>
-                <p id="kpiAnomalyCount" class="text-3xl font-bold text-gray-800 mt-2">--</p>
-                <span id="kpiSavedStatus" class="text-xs font-semibold text-yellow-600">İnceleme Bekliyor</span>
-            </div>
-            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
-                <h3 class="text-gray-500 text-sm font-medium">Toplam İzlenen Bina</h3>
-                <p id="kpiBuildingCount" class="text-3xl font-bold text-gray-800 mt-2">--</p>
-                <span id="kpiCostStatus" class="text-xs font-semibold text-blue-600">Aktif Bağlantı</span>
-            </div>
+        <div class="flex flex-wrap gap-3 mb-5">
+            <div class="seg" id="resourceSeg" role="group" aria-label="Kaynak"></div>
+            <select id="category" class="input" style="width:auto" aria-label="Bina kategorisi"></select>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                <h3 class="text-lg font-bold text-gray-800 mb-4">Bina Enerji Skor Dağılımı</h3>
-                <canvas id="scoreChart"></canvas>
-            </div>
-            <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                <h3 class="text-lg font-bold text-gray-800 mb-4">Aylık Toplam Tüketim Trendi</h3>
-                <canvas id="trendChart"></canvas>
-            </div>
+        <dl class="kpis mb-6" id="stats"></dl>
+
+        <div class="grid xl:grid-cols-3 gap-6 mb-6">
+            <section class="card xl:col-span-2">
+                <div class="card-head"><div><h2 id="trendTitle"></h2><p id="trendNote"></p></div></div>
+                <div class="card-body"><div style="height:395px"><canvas id="trend" role="img" aria-label="Aylık değerler"></canvas></div></div>
+            </section>
+            <section class="card">
+                <div class="card-head"><div><h2>Giderin kaynaklara dağılımı</h2><p>Tüm dönemler, TL</p></div></div>
+                <div class="card-body" id="split"></div>
+            </section>
         </div>
+
+        <div class="grid xl:grid-cols-3 gap-6 mb-6 items-start">
+            <section class="card xl:col-span-2">
+                <div class="card-head"><div><h2>Bina verimlilik puanları</h2>
+                    <p>Aynı kategorideki binalara göre, 100 en verimli. Ayrıntı için binayı seçin.</p></div>
+                    <input id="q" class="input" style="max-width:220px" type="search" placeholder="Bina ara" aria-label="Bina ara"></div>
+                <div class="table-wrap mt-3"><table class="data">
+                    <thead class="rank-head"><tr><th>Bina</th><th>Kategori</th><th class="r">Gider (TL/m²)</th><th>Puan</th><th>Verimlilik</th></tr></thead>
+                    <tbody id="ranking"></tbody></table></div>
+                <div class="pager" id="rankingMore"><span id="rankingInfo"></span><button type="button" class="btn" id="rankingBtn"></button></div>
+            </section>
+            <section class="card">
+                <div class="card-head"><div><h2 id="alertsTitle">Açık uyarılar</h2><p id="alertsNote"></p></div>
+                    <a class="link small" href="anomaly-list.html">Tümünü gör</a>
+                    <div class="seg w-full" id="alertSeg"><button type="button" class="flex-1" data-all="" aria-pressed="true">Son dönem</button><button type="button" class="flex-1" data-all="1" aria-pressed="false">Tüm dönemler</button></div></div>
+                <div class="card-body" id="alerts"></div>
+            </section>
+        </div>
+
+        <section class="card hero mb-6" id="simCard">
+            <div class="card-head"><div><h2>Tasarruf simülasyonu</h2><p>En düşük puanlı binalar, m² başına tüketimde kendi kategorisinin ortalamasına yaklaşırsa ne kazanılır?</p></div><span class="tier t-amber">Tahmin</span></div>
+            <div class="card-body grid lg:grid-cols-2 gap-8 items-center">
+                <div>
+                    <label class="label flex justify-between" for="simCount"><span>İyileştirilecek bina</span><b id="simCountText"></b></label>
+                    <input type="range" id="simCount" min="1" max="10" value="5">
+                    <label class="label flex justify-between mt-6" for="simPercent"><span>Ortalamaya yaklaşma oranı</span><b id="simPercentText"></b></label>
+                    <input type="range" id="simPercent" min="10" max="100" step="10" value="50">
+                    <p class="muted small mt-6">Yıllık tahmini tasarruf</p>
+                    <p class="sim-total num" id="simTotal" aria-live="polite"></p>
+                    <p class="muted small" id="simShare"></p>
+                </div>
+                <div id="simBars"></div>
+            </div>
+        </section>
+
+        <section class="card" id="heatCard">
+            <div class="card-head"><div><h2>Aylık sapma</h2><p id="heatNote"></p></div></div>
+            <div class="table-wrap py-4"><table class="data heat" id="heat"></table></div>
+        </section>
+
+        <dialog id="detail" aria-labelledby="dName">
+            <div class="dlg-head"><div><h2 id="dName"></h2><p class="muted small" id="dMeta"></p></div>
+                <button type="button" class="close" onclick="detail.close()">Kapat</button></div>
+            <div class="dlg-body">
+                <p class="label">Aylık gider (TL)</p>
+                <div style="height:200px"><canvas id="dChart"></canvas></div>
+                <p class="label mt-5">Sayaçlar</p><div id="dMeters"></div>
+                <p class="label mt-5">Anomali kayıtları</p><div id="dAnomalies"></div>
+            </div>
+        </dialog>
     </main>
+</div>
+<script>
+const role = Session.role;
+const state = { resource: "", category: "", allRanks: false, allAlerts: false, q: "" };
+let buildings = [], rows = [], anomalies = [], meters = [], periods = [];
+let trendChart, detailChart, splitChart;
+let lastFull, prevFull;
+const detail = $("detail");
+const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
 
-    <script>
-        function logout() {
-            localStorage.removeItem("token");
-            localStorage.removeItem("role");
-            window.location.href = "index.html";
+const shown = () => buildings.filter(b => !state.category || b.building_type === state.category);
+// Seçili kaynağın gideri ve tüketimi
+const costOf = r => state.resource ? r[`${RESOURCES[state.resource].key}_cost_tl`] : r.total_cost_tl;
+const valueOf = r => state.resource ? r[`${RESOURCES[state.resource].key}_consumption`] : r.total_cost_tl;
+
+function current() {
+    const list = shown(), ids = new Set(list.map(b => b.building_id));
+    return {
+        list,
+        rows: rows.filter(r => ids.has(r.building_id)),
+        anomalies: anomalies.filter(a => ids.has(a.building_id) && (!state.resource || a.resource_type === state.resource))
+    };
+}
+
+function render() {
+    const d = current(), last = lastFull, prev = prevFull;
+    renderStats(d, last, prev);
+    renderTrend(d);
+    renderSplit(d);
+    renderRanking(d);
+    renderAlerts(d, last);
+    if (role !== "EXECUTIVE") renderHeat(d);
+}
+
+function renderStats({ list, rows, anomalies }, last, prev) {
+    const total = sum(rows, costOf), area = sum(list, b => b.area_sqm);
+    const at = p => sum(rows.filter(r => r.billing_period === p), costOf);
+    const change = prev && at(prev) ? (at(last) - at(prev)) / at(prev) * 100 : null;
+    const open = anomalies.filter(a => a.status === "OPEN"), closed = anomalies.filter(a => a.status === "CLOSED");
+    const potential = sum(open.filter(a => a.billing_period >= last), a => Number(a.suggested_saved_amount_tl || 0));
+    const tl = v => `${fmtShort(v)} TL`, count = v => fmt(Math.round(v));
+    renderKpis($("stats"), [
+        { label: "Toplam gider", value: total, format: tl, tone: "amber", icon: "bolt", note: change === null ? "" : `${fmtPeriod(last)}: önceki aya göre <em>${fmtPct(change)}</em>` },
+        { label: "Birim alan gideri", value: area ? total / area : 0, format: v => `${fmt(v)} TL/m²`, tone: "sky", icon: "area", note: `${list.length} bina, ${fmt(area)} m²` },
+        { label: "Açık uyarı", value: open.length, format: count, tone: "red", icon: "alert", note: `<em>${open.filter(a => a.severity === "CRITICAL").length}</em> tanesi kritik` },
+        { label: "Sağlanan tasarruf", value: sum(closed, a => Number(a.saved_amount_tl || 0)), format: tl, tone: "green", icon: "saving", note: `${closed.length} uyarı kapatıldı. Yeni fırsat: <em>${tl(potential)}</em>` }
+    ]);
+}
+
+function renderTrend({ rows }) {
+    const res = RESOURCES[state.resource];
+    const total = f => periods.map(p => sum(rows.filter(r => r.billing_period === p), f));
+    $("trendTitle").textContent = res ? `Aylık ${res.label.toLocaleLowerCase("tr-TR")} tüketimi (${res.unit})` : "Aylık gider (TL)";
+    const counts = periods.map(p => new Set(rows.filter(r => r.billing_period === p).map(r => r.building_id)).size);
+    const partial = periods.filter((p, i) => counts[i] < Math.max(...counts));
+    $("trendNote").textContent = partial.length ? `${partial.map(fmtPeriod).join(", ")} döneminde bazı binaların faturası yok.` : "";
+    const datasets = (res ? [res] : Object.values(RESOURCES)).map(r => ({
+        label: r.label, data: total(x => x[`${r.key}_${res ? "consumption" : "cost_tl"}`]),
+        backgroundColor: glow(r.color), borderColor: "#111923", borderWidth: { top: res ? 0 : 2 }, borderRadius: res ? { topLeft: 4, topRight: 4 } : 0, maxBarThickness: 24
+    }));
+    trendChart?.destroy();
+    trendChart = new Chart($("trend"), {
+        type: "bar",
+        data: { labels: periods.map(axisPeriod), datasets },
+        options: {
+            scales: { x: { ...gridX, stacked: true }, y: { ...gridY(fmtAxis), stacked: true } },
+            plugins: {
+                legend: { display: !res, position: "bottom", labels: { boxWidth: 10, boxHeight: 10 } },
+                tooltip: { callbacks: {
+                    label: c => ` ${c.dataset.label}: ${fmt(c.parsed.y)} ${res ? res.unit : "TL"}`,
+                    footer: items => res ? "" : `Toplam: ${fmtTL(sum(items, i => i.parsed.y))}`
+                } }
+            }
         }
+    });
+}
 
-        async function loadDashboard() {
-            const token = localStorage.getItem("token");
-            const headers = { "Authorization": `Bearer ${token}` };
+function renderSplit({ rows }) {
+    const total = sum(rows, r => r.total_cost_tl), all = Object.values(RESOURCES), values = all.map(r => sum(rows, x => x[`${r.key}_cost_tl`]));
+    $("split").innerHTML = `<div class="donut"><canvas id="splitChart" role="img" aria-label="Gider dağılımı"></canvas><div><strong>${fmtShort(total)}</strong><span class="muted small">TL toplam</span></div></div>` +
+        all.map((r, i) => `<div class="split-row"><i style="color:${r.color}"></i>${r.label}<span class="muted">%${fmt(total ? values[i] / total * 100 : 0)}</span><b>${fmtTL(values[i])}</b></div>`).join("");
+    splitChart?.destroy();
+    splitChart = new Chart($("splitChart"), {
+        type: "doughnut",
+        data: { labels: all.map(r => r.label), datasets: [{ data: values, backgroundColor: all.map(r => r.color), borderColor: "#131e2a", borderWidth: 3, borderRadius: 5, hoverOffset: 7 }] },
+        options: { cutout: "77%", layout: { padding: 6 }, interaction: { mode: "nearest", intersect: true }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fmtTL(c.parsed)}` } } } }
+    });
+}
 
-            const [ovRes, bldRes, perRes] = await Promise.all([
-                fetch("http://127.0.0.1:8000/api/v1/kpi/overview", { headers }),
-                fetch("http://127.0.0.1:8000/api/v1/kpi/by-building", { headers }),
-                fetch("http://127.0.0.1:8000/api/v1/kpi/by-period", { headers })
-            ]);
+function renderRanking({ list, rows }) {
+    const scored = b => b.efficiency_score !== null, limit = 12;
+    const sorted = list.filter(b => b.building_name.toLocaleLowerCase("tr-TR").includes(state.q)).sort((a, b) => (b.efficiency_score ?? -1) - (a.efficiency_score ?? -1));
+    $("rankingMore").hidden = sorted.length <= limit;
+    $("rankingInfo").textContent = `${sorted.length} binadan ${state.allRanks ? sorted.length : limit} tanesi gösteriliyor`;
+    $("rankingBtn").textContent = state.allRanks ? "İlk 12 binayı göster" : "Tüm binaları göster";
+    $("ranking").innerHTML = (state.allRanks ? sorted : sorted.slice(0, limit)).map(b => {
+        const group = buildings.filter(x => x.building_type === b.building_type && scored(x));
+        const rank = group.filter(x => x.efficiency_score > b.efficiency_score).length + 1;
+        const cost = sum(rows.filter(r => r.building_id === b.building_id), costOf) / b.area_sqm;
+        return `<tr class="click" tabindex="0" data-id="${b.building_id}">
+            <td class="whitespace-nowrap"><strong class="font-semibold">${esc(b.building_name)}</strong></td>
+            <td class="whitespace-nowrap">${TYPE_LABELS[b.building_type]} ${scored(b) ? `<span class="muted small">(${rank}/${group.length})</span>` : ""}</td>
+            <td class="r">${fmt(cost)}</td><td>${scoreBar(b.efficiency_score)}</td><td>${tierTag(b.efficiency_score)}</td></tr>`;
+    }).join("") || `<tr><td colspan="5" class="empty">Uygun bina bulunamadı.</td></tr>`;
+}
 
-            const overview = ovRes.ok ? await ovRes.json() : {};
-            const buildings = bldRes.ok ? await bldRes.json() : [];
-            const periods = perRes.ok ? await perRes.json() : [];
+function renderAlerts({ anomalies }, last) {
+    const critical = role === "EXECUTIVE";
+    const open = anomalies.filter(a => a.status === "OPEN" && (state.allAlerts || a.billing_period >= last) && (!critical || a.severity === "CRITICAL"))
+        .sort((a, b) => Number(b.suggested_saved_amount_tl || 0) - Number(a.suggested_saved_amount_tl || 0));
+    $("alertsTitle").textContent = `${critical ? "Kritik uyarılar" : "Açık uyarılar"} (${open.length})`;
+    $("alertsNote").textContent = "En yüksek tasarruf fırsatı önce";
+    $("alerts").innerHTML = open.slice(0, 30).map(a => `
+        <div class="alert ${a.severity === "CRITICAL" ? "t-red" : "t-amber"}">
+            <div class="row"><strong class="font-semibold">${esc(a.building_name)}</strong>${levelTag(a.severity)}</div>
+            <p class="small muted mt-1">${fmtPeriod(a.billing_period)}: ${RESOURCES[a.resource_type].label.toLocaleLowerCase("tr-TR")} tüketimi ${fmtDeviation(a.deviation_pct)}</p>
+            <div class="row foot"><span class="muted">Z-Score ${a.z_score === null ? "-" : fmt(a.z_score, 2)}</span><span>${Number(a.suggested_saved_amount_tl) > 0 ? `Fırsat: ${fmtTL(a.suggested_saved_amount_tl)}` : ""}</span></div>
+        </div>`).join("") || `<p class="muted">Açık uyarı yok.</p>`;
+}
 
-            const scores = buildings.map(b => b.efficiency_score).filter(s => s !== null && s !== undefined);
-            const avgScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+function renderHeat({ list, rows }) {
+    const recent = periods.slice(-6);
+    $("heatNote").textContent = `${state.resource ? RESOURCES[state.resource].label + " tüketiminin" : "Giderin"} binanın kendi ortalamasından farkı. Kırmızı ortalamanın üstü, mavi altı.`;
+    $("heat").innerHTML = `<thead><tr><th style="padding-left:20px">Bina</th>${recent.map(p => `<th style="text-align:center">${fmtPeriod(p)}</th>`).join("")}</tr></thead><tbody>` +
+        list.map(b => {
+            const own = rows.filter(r => r.building_id === b.building_id && valueOf(r) > 0), avg = own.length ? sum(own, valueOf) / own.length : 0;
+            return `<tr><td>${esc(b.building_name)}</td>${recent.map(p => {
+                const r = own.find(x => x.billing_period === p);
+                if (!r || !avg) return `<td><span class="muted">-</span></td>`;
+                const dev = Math.round((valueOf(r) - avg) / avg * 100), a = Math.min(Math.abs(dev) / 60, 1) * .55;
+                const bg = Math.abs(dev) < 5 ? "#182330" : dev > 0 ? `rgba(224,72,72,${a + .12})` : `rgba(74,127,224,${a + .12})`;
+                return `<td><span style="background:${bg}">${fmtPct(dev)}</span></td>`;
+            }).join("")}</tr>`;
+        }).join("") + "</tbody>";
+}
 
-            document.getElementById('kpiScore').textContent = `${avgScore} / 100`;
-            document.getElementById('kpiScoreStatus').textContent = "Canlı Veritabanı Verisi";
-            document.getElementById('kpiAnomalyCount').textContent = overview.open_anomalies_count ?? 0;
-            document.getElementById('kpiSavedStatus').textContent = `Kapatılan: ${overview.closed_anomalies_count ?? 0} • Kurtarılan: ${Number(overview.total_saved_amount_tl || 0).toLocaleString('tr-TR')} TL`;
-            document.getElementById('kpiBuildingCount').textContent = buildings.length;
-            document.getElementById('kpiCostStatus').textContent = `Toplam Fatura: ${Number(overview.total_cost_tl || 0).toLocaleString('tr-TR')} TL`;
+function renderRolePanel() {
+    const last = periods.at(-1), panel = $("rolePanel");
+    $("subtitle").textContent = `${fmtPeriod(periods[0])} ile ${fmtPeriod(last)} arası, ${buildings.length} bina`;
+    if (role === "ADMIN") {
+        const missing = meters.filter(m => !rows.some(r => r.building_id === m.building_id && r.billing_period === last));
+        const missingNames = [...new Set(missing.map(m => buildings.find(b => b.building_id === m.building_id)?.building_name))];
+        panel.innerHTML = `<div class="card hero card-body flex flex-wrap gap-4 justify-between items-center">
+            <div><h2>Veri durumu</h2><p class="muted mt-1">${missingNames.length > 3 ? `${fmtPeriod(last)} döneminde ${missingNames.length} binanın faturası henüz girilmedi.` : missingNames.length ? `${fmtPeriod(last)} faturası eksik: ${missingNames.map(esc).join(", ")}` : `${fmtPeriod(last)} döneminde bütün binaların faturası var.`}</p></div>
+            <div class="flex flex-wrap gap-3"><a class="btn" href="manual-entry.html">Fatura gir</a><a class="btn btn-main" href="upload.html">Toplu fatura yükle</a></div></div>`;
+    } else if (role === "ENGINEER") {
+        const open = anomalies.filter(a => a.status === "OPEN");
+        panel.innerHTML = `<div class="card hero card-body flex flex-wrap gap-4 justify-between items-center">
+            <div><h2>${open.length} uyarı müdahale bekliyor</h2><p class="muted mt-1">${open.filter(a => a.severity === "CRITICAL").length} tanesi kritik seviyede.</p></div>
+            <a class="btn btn-main" href="anomaly-list.html">Uyarıları incele</a></div>`;
+    } else {
+        $("title").textContent = "Yönetim özeti";
+        $("heatCard").hidden = true;
+        const worst = buildings.filter(b => b.efficiency_score !== null).sort((a, b) => a.efficiency_score - b.efficiency_score).slice(0, 5);
+        panel.innerHTML = `<div class="card hero"><div class="card-head"><div><h2>Öncelik verilmesi gereken binalar</h2><p>Kendi kategorisinde verimlilik puanı en düşük beş bina</p></div></div>
+            <div class="card-body grid sm:grid-cols-2 lg:grid-cols-5 gap-3">${worst.map(b => `
+                <button type="button" class="priority ${tier(b.efficiency_score).cls}" data-id="${b.building_id}">
+                    <span class="ring" style="--w:${b.efficiency_score}%">${b.efficiency_score}</span>
+                    <span><strong class="block font-semibold leading-snug">${esc(b.building_name)}</strong><span class="block muted small mt-1">${fmtShort(b.total_cost_tl)} TL</span></span></button>`).join("")}</div></div>`;
+    }
+}
 
-            new Chart(document.getElementById('scoreChart').getContext('2d'), {
-                type: 'bar',
-                data: {
-                    labels: buildings.map(b => b.building_name),
-                    datasets: [{
-                        label: 'Bina Skoru (1-100)',
-                        data: buildings.map(b => b.efficiency_score || 0),
-                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true, max: 100 } } }
-            });
+function renderSimulation() {
+    const count = Number($("simCount").value), percent = Number($("simPercent").value);
+    const result = simulateSavings({ buildings, rows }, count, percent), saving = sum(result, r => r.saving), max = Math.max(...result.map(r => r.saving), 1);
+    const yearly = sum(buildings, b => { const own = rows.filter(r => r.building_id === b.building_id); return own.length ? sum(own, r => r.total_cost_tl) / own.length * 12 : 0; });
+    $("simCountText").textContent = `${count} bina`;
+    $("simPercentText").textContent = `%${percent}`;
+    $("simTotal").textContent = fmtTL(Math.round(saving / 1000) * 1000);
+    $("simShare").textContent = `Kurumun yıllık giderinin yaklaşık %${fmt(saving / yearly * 100, 1)} kadarı. İyileştirme maliyeti dahil değildir.`;
+    $("simBars").innerHTML = result.map(r => `<div class="sim-row"><span>${esc(r.building.building_name)}</span><b class="num">${fmtTL(Math.round(r.saving / 1000) * 1000)}</b><i style="--w:${r.saving / max * 100}%"></i></div>`).join("");
+    ["simCount", "simPercent"].forEach(id => { const el = $(id); el.style.setProperty("--p", `${(el.value - el.min) / (el.max - el.min) * 100}%`); });
+}
+$("simCount").oninput = $("simPercent").oninput = renderSimulation;
 
-            new Chart(document.getElementById('trendChart').getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: periods.map(p => p.billing_period),
-                    datasets: [{
-                        label: 'Aylık Toplam Tüketim',
-                        data: periods.map(p => p.total_consumption),
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        fill: true,
-                        tension: 0.3
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: true }
-            });
-        }
+function openDetail(id) {
+    const b = buildings.find(x => x.building_id === id);
+    if (!b) return;
+    $("dName").textContent = b.building_name;
+    $("dMeta").textContent = `${TYPE_LABELS[b.building_type]}, ${fmt(b.area_sqm)} m². Verimlilik puanı: ${b.efficiency_score ?? "hesaplanamadı"}`;
+    $("dMeters").innerHTML = meters.filter(m => m.building_id === id)
+        .map(m => `<span class="tag mr-2 mb-2">${RESOURCES[m.resource_type].label}: ${esc(m.subscriber_no)}</span>`).join("") || `<p class="muted">Bağlı sayaç yok.</p>`;
+    const list = anomalies.filter(a => a.building_id === id).sort((x, y) => y.billing_period.localeCompare(x.billing_period));
+    $("dAnomalies").innerHTML = list.length ? `<div class="table-wrap"><table class="data"><tbody>${list.map(a => `
+        <tr><td>${fmtPeriod(a.billing_period)}</td><td>${RESOURCES[a.resource_type].label}</td><td class="r">${fmtPct(a.deviation_pct)}</td><td>${levelTag(a.severity)}</td><td>${a.status === "OPEN" ? "Açık" : "Kapatıldı"}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="muted">Kayıt yok.</p>`;
+    detail.showModal();
+    const own = rows.filter(r => r.building_id === id);
+    detailChart?.destroy();
+    detailChart = new Chart($("dChart"), {
+        type: "bar",
+        data: { labels: own.map(r => axisPeriod(r.billing_period)), datasets: [{ data: own.map(r => r.total_cost_tl), backgroundColor: glow("#34d399"), borderRadius: { topLeft: 4, topRight: 4 }, maxBarThickness: 24 }] },
+        options: { scales: { x: gridX, y: gridY(fmtAxis) }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fmtTL(c.parsed.y)}` } } } }
+    });
+}
 
-        document.addEventListener("DOMContentLoaded", loadDashboard);
-    </script>
+document.addEventListener("click", e => { const el = e.target.closest("[data-id]"); if (el) openDetail(Number(el.dataset.id)); });
+$("ranking").addEventListener("keydown", e => { if (e.key === "Enter") openDetail(Number(e.target.dataset.id)); });
+$("category").innerHTML = options(Object.entries(TYPE_LABELS), "Tüm kategoriler");
+$("category").onchange = e => { state.category = e.target.value; render(); };
+$("resourceSeg").innerHTML = [["", "Tümü"], ...Object.entries(RESOURCES).map(([k, r]) => [k, r.label])]
+    .map(([k, l]) => `<button type="button" data-res="${k}" aria-pressed="${k === ""}">${l}</button>`).join("");
+$("resourceSeg").onclick = e => {
+    if (e.target.dataset.res === undefined) return;
+    state.resource = e.target.dataset.res;
+    document.querySelectorAll("[data-res]").forEach(b => b.setAttribute("aria-pressed", b === e.target));
+    render();
+};
+$("rankingBtn").onclick = () => { state.allRanks = !state.allRanks; renderRanking(current()); };
+$("q").oninput = e => { state.q = e.target.value.trim().toLocaleLowerCase("tr-TR"); renderRanking(current()); };
+$("alertSeg").onclick = e => {
+    if (e.target.dataset.all === undefined) return;
+    state.allAlerts = !!e.target.dataset.all;
+    document.querySelectorAll("[data-all]").forEach(b => b.setAttribute("aria-pressed", b === e.target));
+    renderAlerts(current(), lastFull);
+};
+$("exportBtn").onclick = () => downloadCSV("enerjiiz-bina-raporu.csv", ["Bina", "Kategori", "Alan (m²)", "Toplam gider (TL)", "Sağlanan tasarruf (TL)", "Verimlilik puanı"],
+    shown().map(b => [b.building_name, TYPE_LABELS[b.building_type], b.area_sqm, b.total_cost_tl, b.saved_amount_tl, b.efficiency_score ?? ""]));
 
-    <script>
-    (function() {
-      const role = localStorage.getItem("role") || "";
-      if (role !== "ADMIN") {
-        document.querySelectorAll('a[href*="upload.html"]').forEach(el => el.style.display = "none");
-      }
-      if (role === "EXECUTIVE") {
-        document.querySelectorAll('a[href*="anomaly-list.html"]').forEach(el => el.style.display = "none");
-        if (window.location.pathname.endsWith("anomaly-list.html")) {
-          window.location.href = "dashboard.html";
-        }
-      }
-    })();
-    </script>
+(async () => {
+    try {
+        chartDefaults();
+        const [data, meterList] = await Promise.all([loadInsightData(), api("/meters?limit=500")]);
+        ({ buildings, rows, anomalies, periods, last: lastFull, prev: prevFull } = data);
+        meters = meterList;
+        $("smartLines").innerHTML = summarize(data).map(l => `<li>${l}</li>`).join("");
+        $("smart").hidden = false;
+        renderRolePanel();
+        renderSimulation();
+        render();
+        const id = Number(new URLSearchParams(location.search).get("building_id"));
+        if (id) openDetail(id);
+    } catch (e) {
+        $("subtitle").textContent = "";
+        $("error").textContent = e.message;
+        $("error").hidden = false;
+    }
+})();
+</script>
 </body>
 </html>
