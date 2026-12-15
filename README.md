@@ -20,7 +20,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-UI-06B6D4?logo=tailwindcss&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Chart.js-grafikler-FF6384?logo=chartdotjs&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-rol%20tabanlı%20yetki-000000?logo=jsonwebtokens&logoColor=white)
-[![Testler](https://github.com/sevenkubra/jira-project-enerjiiz/actions/workflows/test.yml/badge.svg)](https://github.com/sevenkubra/jira-project-enerjiiz/actions/workflows/test.yml)
+[![Testler](https://github.com/ilgincetin35/enerjiiz/actions/workflows/test.yml/badge.svg)](https://github.com/ilgincetin35/enerjiiz/actions/workflows/test.yml)
 
 <br>
 
@@ -28,7 +28,7 @@
 
 **Elektrik, su ve doğalgaz faturalarını tek yerde toplar. Olağan dışı tüketimi otomatik işaretler. Binaları benzerleriyle kıyaslayıp 1–100 verimlilik puanı verir.**
 
-[Ekran görüntüleri](#ekran-görüntüleri) · [Hızlı başlangıç](#hızlı-başlangıç) · [Kurulum](#24-kurulum-ve-çalıştırma-talimatları) · [API](#25-api-endpoint-yapısı)
+[Katkılarım](#katkılarım) · [Önce / Sonra](#önce--sonra) · [Ekran görüntüleri](#ekran-görüntüleri) · [Hızlı başlangıç](#hızlı-başlangıç) · [Kurulum](#24-kurulum-ve-çalıştırma-talimatları) · [API](#25-api-endpoint-yapısı)
 
 </div>
 
@@ -42,6 +42,79 @@
 | Tasarruf gösterir | Kapatılan uyarıların TL karşılığı, en büyük tasarruf fırsatı, yönetici raporu |
 | Yetki ayırır | Sistem yöneticisi, teknik sorumlu ve üst yönetim için ayrı ekranlar (JWT) |
 | Kurulum istemez | IoT veya sensör gerekmez; demo, depodaki SQLite veritabanıyla açılır |
+
+## Katkılarım
+
+Enerjiİz, Dokuz Eylül Üniversitesi YBS bölümünde 4 kişilik bir ekip projesidir: **Kübra Seven, Yağmur Tekinkaya, Kardelen Dönmez ve Ilgın Çetin**. İlk sürüm (`v1.0.0`, 8 Aralık 2026) ekipçe teslim edildi. Bu depo, ekip deposunun ([sevenkubra/jira-project-enerjiiz](https://github.com/sevenkubra/jira-project-enerjiiz)) **tam commit geçmişiyle** birlikte kopyasıdır. Herkesin commit'i olduğu gibi duruyor.
+
+`v1.1.0` yenilemesini (arayüz, API, demo, sunum) ben yaptım. Sayılar git geçmişinden alınmıştır (`git log`, `git blame`):
+
+| Ölçüt | Benim payım |
+|-------|-------------|
+| Şu anki kod satırları (Python, HTML, JS, CSS; belge hariç) | **%63** (3.245 / 5.122 satır) |
+| `v1.0.0` sonrasındaki commit'ler | **8 commit'in 6'sı** (1'i benim açtığım PR'da) |
+| Birleştirilen PR'lar | **8 PR** (toplam 27 birleştirilmiş PR içinden) |
+| Tüm commit'ler (birleştirme hariç) | 43 commit'in 13'ü (Kübra ile birlikte en fazla) |
+
+**Ne yaptım**
+
+| Dönem | İş | Bağlantı |
+|-------|----|----------|
+| Sprint 1 | Örnek veri dosyası (`seed.xlsx`) ve fatura aktarım betikleri | [PR 5](https://github.com/sevenkubra/jira-project-enerjiiz/pull/5) |
+| Sprint 1 | Excel satırlarını sayaç abone numarasına eşleme, yükleme yanıtı düzeltmesi | [PR 10](https://github.com/sevenkubra/jira-project-enerjiiz/pull/10) |
+| Sprint 1 | Verimsiz binalar ve kurtarılan TL analiz sorguları | [PR 11](https://github.com/sevenkubra/jira-project-enerjiiz/pull/11) |
+| Sprint 2 | ROI (maliyet–kazanç) tablosu | [PR 21](https://github.com/sevenkubra/jira-project-enerjiiz/pull/21) |
+| Sprint 2 | Rol bazlı arayüz kısıtlaması, canlı KPI ve anomali bağlantıları | [PR 23](https://github.com/sevenkubra/jira-project-enerjiiz/pull/23) |
+| Sprint 2 | Logo, dashboard KPI kartları, bina sıralama tablosu, final sunumu | [PR 26](https://github.com/sevenkubra/jira-project-enerjiiz/pull/26) |
+| v1.1.0 | Arayüzün baştan yazılması, tüm API'nin `/api/v1` altına alınması, yetki testleri | [PR 28](https://github.com/sevenkubra/jira-project-enerjiiz/pull/28) |
+| v1.1.0 | Çift tıkla başlatıcı, demo dosyası, akıllı özet, yönetici raporu | [PR 28](https://github.com/sevenkubra/jira-project-enerjiiz/pull/28) |
+| v1.1.0 | Veritabanı adresinin `.env`'den okunması, yoksa SQLite ile açılması | [PR 29](https://github.com/sevenkubra/jira-project-enerjiiz/pull/29) |
+
+**Ekip arkadaşlarımın sahip olduğu bölümler:** anomali tespit motoru ve 1–100 verimlilik puanı (Kübra), FastAPI uç noktaları ve JWT girişi (Yağmur), ilk mobil arayüz ekranları (Kardelen), veritabanı şeması (Kübra).
+
+## Önce / Sonra
+
+Solda ekipçe teslim edilen `v1.0.0` (7 Aralık), sağda benim yenilediğim `v1.1.0` (12 Aralık).
+
+| Ölçüt | v1.0.0 | v1.1.0 |
+|-------|--------|--------|
+| Arayüz sayfası | 5 | 9 (bina, fatura, rapor, kullanıcı sayfaları eklendi) |
+| Otomatik test | 39 | 53 (rol yetki testleri eklendi) |
+| API adresleri | Dağınık | Hepsi `/api/v1` altında, hata mesajları Türkçe |
+| Fatura yükleme sonucu | Tek mesaj | Satır satır hata raporu, kaydetmeden önce ön kontrol |
+| Çalıştırma | Komut satırı ve MS SQL kurulumu | Çift tıkla başlatıcı, kurulumsuz SQLite |
+| İnternet olmadan | Arayüz stilleri yüklenmez | Tailwind ve Chart.js yerel kopyadan yüklenir |
+| Yönetici için | Yok | Akıllı özet, tasarruf hesabı, yazdırılabilir rapor |
+
+<details open>
+<summary><b>Genel bakış</b></summary>
+
+![Genel bakış önce/sonra](docs/assets/once-sonra/dashboard.jpg)
+</details>
+
+<details>
+<summary><b>Giriş ekranı</b></summary>
+
+![Giriş önce/sonra](docs/assets/once-sonra/giris.jpg)
+</details>
+
+<details>
+<summary><b>Anomaliler</b></summary>
+
+![Anomaliler önce/sonra](docs/assets/once-sonra/anomaliler.jpg)
+</details>
+
+<details>
+<summary><b>Toplu fatura yükleme</b></summary>
+
+![Fatura yükleme önce/sonra](docs/assets/once-sonra/fatura-yukleme.jpg)
+</details>
+
+<details>
+<summary><b>Fatura girişi</b></summary>
+
+![Fatura girişi önce/sonra](docs/assets/once-sonra/manuel-fatura.jpg)
+</details>
 
 ## Ekran görüntüleri
 
@@ -71,8 +144,8 @@
 **Komut satırından:**
 
 ```bash
-git clone https://github.com/sevenkubra/jira-project-enerjiiz.git
-cd jira-project-enerjiiz
+git clone https://github.com/ilgincetin35/enerjiiz.git
+cd enerjiiz
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env                               # Windows: copy .env.example .env
@@ -1436,8 +1509,8 @@ Bilgisayarda Python 3.11 veya üzeri yoksa başlatıcı indirme sayfasını aça
 ### 24.2. Kurulum
 
 ```bash
-git clone https://github.com/sevenkubra/jira-project-enerjiiz.git
-cd jira-project-enerjiiz
+git clone https://github.com/ilgincetin35/enerjiiz.git
+cd enerjiiz
 
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
