@@ -16,8 +16,72 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688)
 ![Veritabanı](https://img.shields.io/badge/DB-MS%20SQL%20Server-CC2927)
 ![Sprint](https://img.shields.io/badge/takvim-1--8%20Aralık%202026-informational)
+![SQLite](https://img.shields.io/badge/demo%20DB-SQLite-003B57?logo=sqlite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-UI-06B6D4?logo=tailwindcss&logoColor=white)
+![Chart.js](https://img.shields.io/badge/Chart.js-grafikler-FF6384?logo=chartdotjs&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-rol%20tabanlı%20yetki-000000?logo=jsonwebtokens&logoColor=white)
+[![Testler](https://github.com/sevenkubra/jira-project-enerjiiz/actions/workflows/test.yml/badge.svg)](https://github.com/sevenkubra/jira-project-enerjiiz/actions/workflows/test.yml)
+
+<br>
+
+<img src="docs/assets/ekranlar/giris-animasyon.gif" alt="Enerjiİz giriş ekranı animasyonu" width="720">
+
+**Elektrik, su ve doğalgaz faturalarını tek yerde toplar. Olağan dışı tüketimi otomatik işaretler. Binaları benzerleriyle kıyaslayıp 1–100 verimlilik puanı verir.**
+
+[Ekran görüntüleri](#ekran-görüntüleri) · [Hızlı başlangıç](#hızlı-başlangıç) · [Kurulum](#24-kurulum-ve-çalıştırma-talimatları) · [API](#25-api-endpoint-yapısı)
 
 </div>
+
+## Bir bakışta
+
+| Ne yapar? | Nasıl? |
+|-----------|--------|
+| Fatura toplar | CSV/Excel toplu yükleme veya elle fatura girişi |
+| Anomali bulur | Binanın kendi geçmişine göre Z-Score; kaçak, arızalı sayaç, açık unutulan klima gibi durumlar uyarı olarak düşer |
+| Binaları kıyaslar | m² başına tüketim, aynı kategorideki binalarla yüzdelik sıralama, 1–100 puan |
+| Tasarruf gösterir | Kapatılan uyarıların TL karşılığı, en büyük tasarruf fırsatı, yönetici raporu |
+| Yetki ayırır | Sistem yöneticisi, teknik sorumlu ve üst yönetim için ayrı ekranlar (JWT) |
+| Kurulum istemez | IoT veya sensör gerekmez; demo, depodaki SQLite veritabanıyla açılır |
+
+## Ekran görüntüleri
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/ekranlar/dashboard.jpg" alt="Genel bakış"><br><b>Genel bakış:</b> toplam gider, açık uyarılar, akıllı özet</td>
+    <td width="50%"><img src="docs/assets/ekranlar/anomaliler.jpg" alt="Anomaliler"><br><b>Anomaliler:</b> kritik ve uyarı seviyesindeki faturalar</td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/ekranlar/binalar.jpg" alt="Binalar ve sayaçlar"><br><b>Binalar ve sayaçlar:</b> verimlilik puanı ve kıyaslama</td>
+    <td><img src="docs/assets/ekranlar/faturalar.jpg" alt="Faturalar"><br><b>Faturalar:</b> dönem ve kaynak bazında liste</td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/ekranlar/fatura-yukleme.jpg" alt="Toplu fatura yükleme"><br><b>Toplu fatura yükleme:</b> CSV/Excel doğrulama</td>
+    <td><img src="docs/assets/ekranlar/manuel-fatura.jpg" alt="Fatura girişi"><br><b>Fatura girişi:</b> tek fatura için form</td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/ekranlar/yonetici-raporu.jpg" alt="Yönetici raporu"><br><b>Yönetici raporu:</b> yazdırılabilir özet</td>
+    <td><img src="docs/assets/ekranlar/kullanicilar.jpg" alt="Kullanıcılar"><br><b>Kullanıcılar:</b> rol tabanlı hesap yönetimi</td>
+  </tr>
+</table>
+
+## Hızlı başlangıç
+
+**Tek tıkla (Python 3.11+ yeterli):** **Code > Download ZIP** ile indirin, ZIP'i açın, Windows'ta `Baslat-Windows.bat`, macOS'ta `Baslat-Mac.command` dosyasına çift tıklayın.
+
+**Komut satırından:**
+
+```bash
+git clone https://github.com/sevenkubra/jira-project-enerjiiz.git
+cd jira-project-enerjiiz
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env                               # Windows: copy .env.example .env
+uvicorn app.main:app --reload
+```
+
+Tarayıcıda `http://127.0.0.1:8000` adresini açın. API belgeleri `http://127.0.0.1:8000/docs` adresindedir. Ayrıntılar: [Bölüm 24](#24-kurulum-ve-çalıştırma-talimatları).
+
+> Dokuz Eylül Üniversitesi Yönetim Bilişim Sistemleri öğrencileri **Kübra, Yağmur, Ilgın ve Kardelen** tarafından geliştirilmiştir.
 
 > [!IMPORTANT]
 > **Proje durumu:** Enerjiİz **1–8 Aralık 2026** tarihleri arasında 4 kişilik bir ekip tarafından geliştirilmiş ve `v1.0.0` sürümü yayımlanmıştır. Arayüzü ve API'si yenilenen `v1.1.0` sürümünün teslimi **15 Aralık 2026**'dır. Veritabanı adresi `.env` dosyasındaki `DATABASE_URL` ile seçilir: boş bırakılırsa demo, depodaki **SQLite** veritabanıyla (`enerji.db`) kurulumsuz çalışır; `mssql+pyodbc://...` adresi verilirse MS SQL Server kullanılır (bkz. [24.5](#245-ms-sql-server)). Her bileşenin gerçekleşme durumu [Öne Çıkan Özellikler](#6-projenin-öne-çıkan-özellikleri) tablosunda ayrıca izlenir. Henüz kesinleşmemiş kararlar metin içinde **`[VARSAYIM]`** veya **`[AÇIK KARAR]`** etiketiyle işaretlenmiş ve [Varsayımlar ve Açık Kararlar](#27-varsayımlar-ve-açık-kararlar) bölümünde toplanmıştır.
