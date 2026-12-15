@@ -60,6 +60,7 @@ Enerjiİz, Dokuz Eylül Üniversitesi YBS bölümünde 4 kişilik bir ekip proje
 
 | Dönem | İş | Bağlantı |
 |-------|----|----------|
+| Tüm dönem | Jira sprint yönetimi ve görev takibi (`EIZ` panosu) | [Sprint listesi](docs/jira-sprint-listesi.csv) |
 | Sprint 1 | Örnek veri dosyası (`seed.xlsx`) ve fatura aktarım betikleri | [PR 5](https://github.com/sevenkubra/jira-project-enerjiiz/pull/5) |
 | Sprint 1 | Excel satırlarını sayaç abone numarasına eşleme, yükleme yanıtı düzeltmesi | [PR 10](https://github.com/sevenkubra/jira-project-enerjiiz/pull/10) |
 | Sprint 1 | Verimsiz binalar ve kurtarılan TL analiz sorguları | [PR 11](https://github.com/sevenkubra/jira-project-enerjiiz/pull/11) |
@@ -1233,9 +1234,9 @@ python -m scripts.demo_december reset
 
 | Ekip Üyesi | Rol | Sorumluluk Alanları | Klasör Sahipliği |
 |------------|-----|---------------------|------------------|
-| **Kübra** | Tech Lead & Analiz | Jira sprint yönetimi (`EIZ`), GitHub repo/PR onayları ve sürüm etiketleme (`v0.1.0`, `v1.0.0`), MCP kurulumu, `AGENTS.md` ve `skills/` yönetimi, MS SQL tablo tasarımı, anomali ve kıyaslama algoritmaları | `app/services/`, `database/` (Ilgın ile birlikte), `AGENTS.md`, `skills/` |
+| **Kübra** | Tech Lead & Analiz | GitHub repo/PR onayları ve sürüm etiketleme (`v0.1.0`, `v1.0.0`), MCP kurulumu, `AGENTS.md` ve `skills/` yönetimi, MS SQL tablo tasarımı, anomali ve kıyaslama algoritmaları | `app/services/`, `database/` (Ilgın ile birlikte), `AGENTS.md`, `skills/` |
 | **Yağmur** | Backend Geliştirici (FastAPI) | FastAPI iskeleti, MS SQL bağlantısı, JWT ve RBAC, Excel/CSV yükleme, manuel form, anomali kapatma ve dashboard API'leri | `app/routers/`, `app/schemas/` |
-| **Ilgın** | Veritabanı, Veri ve Test Sorumlusu | MS SQL kurulumu, kampüs verilerinin girilmesi, sentetik veri seti, analitik SQL sorguları, 3 rolle uçtan uca testler, Jira Bug takibi, ROI ve sunum hazırlığı | `database/` (Kübra ile birlikte): `schema.sql`, `seed.xlsx`, analitik SQL sorguları |
+| **Ilgın** | Veritabanı, Veri ve Test Sorumlusu | MS SQL kurulumu, kampüs verilerinin girilmesi, sentetik veri seti, analitik SQL sorguları, 3 rolle uçtan uca testler, Jira sprint yönetimi ve Bug takibi, ROI ve sunum hazırlığı | `database/` (Kübra ile birlikte): `schema.sql`, `seed.xlsx`, analitik SQL sorguları |
 | **Kardelen** | Frontend ve Mobil UI Geliştirici | Mobil uyumlu giriş, Excel yükleme, manuel fatura formu, anomali kapatma ekranı, Chart.js yönetim grafikleri | `frontend/` |
 
 > **Çakışma kilidi (`AGENTS.md` §3):** Aynı dosyada çakışma (merge conflict) yaşanmaması için herkes yalnızca kendi klasöründe çalışır. Başka bir klasörde değişiklik gerekiyorsa klasör sahibiyle konuşulur ve PR'ı o kişi inceler. Bu kural GitHub'da `.github/CODEOWNERS` dosyasıyla otomatikleştirilebilir `[VARSAYIM]`.
